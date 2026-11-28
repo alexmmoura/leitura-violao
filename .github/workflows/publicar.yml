@@ -29,6 +29,18 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # Pacote de telas para o botão "Atualizar agora" do app Android (sem baixar outro .apk):
+      # um .zip da pasta dist e o update.json que diz a versão e o .apk mínimo (clavesMinApk).
+      - name: Pacote de atualização do app Android
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          MIN=$(node -p "require('./package.json').clavesMinApk")
+          (cd dist && zip -qr "$RUNNER_TEMP/claves-web-$VER.zip" .)
+          mkdir -p dist/app-update
+          mv "$RUNNER_TEMP/claves-web-$VER.zip" dist/app-update/
+          printf '{"version":"%s","minApk":"%s","url":"https://alexmmoura.github.io/leitura-violao/app-update/claves-web-%s.zip"}\n' "$VER" "$MIN" "$VER" > dist/app-update/update.json
+          cat dist/app-update/update.json
+          ls -la dist/app-update
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

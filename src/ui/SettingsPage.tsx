@@ -2,15 +2,16 @@ import { useRef, useState } from 'react';
 import { connectMidi } from '../audio/midiInput';
 import { exportBackup, importBackup } from '../data/db';
 import type { Settings } from '../data/settings';
-import { APK_URL, checkApkUpdate, isNativeApp, shareBackupFile } from '../data/appUpdate';
+import { APK_URL, checkUpdate, isNativeApp, shareBackupFile, type UpdateOffer } from '../data/appUpdate';
+import UpdateBanner from './UpdateBanner';
 
 export default function SettingsPage({ settings, update }: { settings: Settings; update: (p: Partial<Settings>) => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const [upd, setUpd] = useState<'idle' | 'busy' | 'none' | string>('idle');
+  const [upd, setUpd] = useState<'idle' | 'busy' | 'none' | UpdateOffer>('idle');
   const lookForUpdate = async () => {
     setUpd('busy');
-    const v = await checkApkUpdate(__APP_VERSION__, { force: true });
+    const v = await checkUpdate(__APP_VERSION__, { force: true });
     setUpd(v ?? 'none');
   };
 
@@ -158,11 +159,7 @@ export default function SettingsPage({ settings, update }: { settings: Settings;
               {upd === 'busy' ? 'Procurando…' : 'Procurar atualização'}
             </button>
             {upd === 'none' && <span className="small">Você já está na versão mais nova (ou está sem internet).</span>}
-            {upd !== 'idle' && upd !== 'busy' && upd !== 'none' && (
-              <span className="small">
-                Saiu a versão <strong>{upd}</strong>: <a href={APK_URL}>baixar e instalar</a> (instala por cima: seu progresso continua)
-              </span>
-            )}
+            {typeof upd === 'object' && <UpdateBanner offer={upd} />}
           </div>
         )}
         {!isNativeApp() && (

@@ -22,8 +22,14 @@ vivo. Só existe no desenvolvimento; não vai para o site.
 - `CHANGELOG.md` explica o número MAIOR.MENOR.CORREÇÃO. Para lançar: anotar a seção,
   `npm version X.Y.Z --no-git-tag-version`, `npm run build`, testes, commit.
 - Enviar para `main` publica o site (GitHub Pages: https://alexmmoura.github.io/leitura-violao/).
-- A etiqueta `vX.Y.Z` monta o `Claves.apk` no GitHub; o app do celular avisa sozinho
-  quando sai versão nova.
+- A etiqueta `vX.Y.Z` monta o `Claves.apk` no GitHub.
+- **Atualização no celular sem baixar .apk:** cada envio para `main` publica no site
+  `app-update/update.json` + um .zip da `dist`; o app Android mostra "Atualizar agora",
+  baixa só as telas e recarrega (plugin `@capgo/capacitor-updater`, sem nada automático e
+  sem estatísticas). Basta subir a versão no `package.json` e enviar.
+- **Mudou algo nativo** (plugin novo, permissão, `android/`, `capacitor.config.ts`)?
+  Suba `clavesMinApk` no `package.json` para essa versão e lance a etiqueta: aí o app
+  oferece baixar o .apk novo em vez de atualizar só as telas.
 - Só enviar (`git push`) ou criar etiqueta com o OK do usuário.
 - `claves-v2.ico` nunca entra em commit (está no `.gitignore`).
 - A chave que assina o APK NÃO fica no repositório (secrets do GitHub); nunca pedir nem

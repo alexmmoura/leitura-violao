@@ -72,3 +72,94 @@ export async function checkApkUpdate(current: string, { now = Date.now(), force 
     return null;
   }
 }
+
+/*
+ * Atualização DENTRO do app (sem baixar outro .apk). A cada versão nova, o site publica
+ * `app-update/update.json` e um .zip com as telas (a pasta dist). O app confere esse
+ * arquivo e, se houver versão nova, baixa só o .zip (~3 MB), troca as telas e recarrega
+ * — o progresso fica (está no aparelho, fora do pacote de telas).
+ * Só quando muda a parte nativa (plugins, permissões) é preciso um .apk novo: o
+ * update.json diz a partir de qual .apk ("minApk") o pacote funciona.
+ */
+export const WEB_UPDATE_URL = 'https://alexmmoura.github.io/leitura-violao/app-update/update.json';
+const WEB_CHECK_KEY = 'lv-web-check';
+
+interface WebManifest {
+  version: string;
+  minApk: string;
+  url: string;
+}
+
+/** Atualização disponível: pacote de telas (atualiza no app) ou .apk novo (precisa baixar). */
+export type UpdateOffer = { kind: 'web'; version: string; url: string } | { kind: 'apk'; version: string };
+
+/** Versão do .apk instalado (a parte nativa), que não muda com a atualização das telas. */
+async function installedApkVersion(): Promise<string | null> {
+  try {
+    const { CapacitorUpdater } = await import('@capgo/capacitor-updater');
+    return (await CapacitorUpdater.getBuiltinVersion()).version;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchManifest(now: number, force: boolean): Promise<WebManifest | null> {
+  try {
+    const last = JSON.parse(localStorage.getItem(WEB_CHECK_KEY) ?? 'null') as { at: number; m: WebManifest } | null;
+    if (!force && last && now - last.at < CHECK_EVERY_MS) return last.m;
+  } catch {
+    /* sem armazenamento: consulta de novo */
+  }
+  try {
+    const res = await fetch(`${WEB_UPDATE_URL}?t=${now}`, { cache: 'no-store' });
+    if (!res.ok) return null;
+    const m = (await res.json()) as Partial<WebManifest>;
+    if (!m.version || !m.url || !m.minApk) return null;
+    const man = { version: String(m.version), url: String(m.url), minApk: String(m.minApk) };
+    try {
+      localStorage.setItem(WEB_CHECK_KEY, JSON.stringify({ at: now, m: man }));
+    } catch {
+      /* ok */
+    }
+    return man;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Há versão nova? Prefere a atualização dentro do app; se o pacote exigir um .apk mais
+ * novo que o instalado (ou o atualizador não existir), oferece o .apk.
+ */
+export async function checkUpdate(current: string, { now = Date.now(), force = false }: { now?: number; force?: boolean } = {}): Promise<UpdateOffer | null> {
+  if (!isNativeApp()) return null;
+  const m = await fetchManifest(now, force);
+  if (m && isNewer(m.version, current)) {
+    const apk = await installedApkVersion();
+    if (apk && !isNewer(m.minApk, apk)) return { kind: 'web', version: m.version, url: m.url };
+    return { kind: 'apk', version: m.version };
+  }
+  const v = await checkApkUpdate(current, { now, force });
+  return v ? { kind: 'apk', version: v } : null;
+}
+
+/** Baixa o pacote de telas e troca o app por ele (o app recarrega sozinho ao terminar). */
+export async function applyWebUpdate(u: { version: string; url: string }, onProgress?: (percent: number) => void): Promise<void> {
+  const { CapacitorUpdater } = await import('@capgo/capacitor-updater');
+  const h = await CapacitorUpdater.addListener('download', (e) => onProgress?.(e.percent));
+  try {
+    const bundle = await CapacitorUpdater.download({ url: u.url, version: u.version });
+    await CapacitorUpdater.set({ id: bundle.id });
+  } finally {
+    void h.remove();
+  }
+}
+
+/**
+ * Avisa o atualizador que as telas abriram bem. Sem isso, em 10 s ele considera o
+ * pacote novo quebrado e volta sozinho para o anterior (proteção contra atualização ruim).
+ */
+export function markAppReady(): void {
+  if (!isNativeApp()) return;
+  void import('@capgo/capacitor-updater').then(({ CapacitorUpdater }) => CapacitorUpdater.notifyAppReady()).catch(() => undefined);
+}

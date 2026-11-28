@@ -21,7 +21,8 @@ import TheoryPage from './TheoryPage';
 import ToolsPage from './ToolsPage';
 import TodayPage, { TodayCard } from './TodayPage';
 import { RhythmLessonsPage, SolfegeLessonsPage } from './LessonsPage';
-import { APK_URL, checkApkUpdate } from '../data/appUpdate';
+import { checkUpdate, type UpdateOffer } from '../data/appUpdate';
+import UpdateBanner from './UpdateBanner';
 
 /**
  * Estrutura: 4 abas (Estudar, Ferramentas, Teoria, Mais). No celular viram barra
@@ -145,11 +146,11 @@ export default function App() {
     mic.configure({ aRef: settings.aRef, toleranceCents: settings.toleranceCents, gate: settings.micGate });
   }, [settings.aRef, settings.toleranceCents, settings.micGate]);
 
-  // app Android: avisa quando sai versão nova do .apk (ele não se atualiza sozinho)
-  const [apkUpdate, setApkUpdate] = useState<string | null>(null);
+  // app Android: avisa quando sai versão nova e atualiza ali mesmo (ou oferece o .apk, se precisar)
+  const [appUpdate, setAppUpdate] = useState<UpdateOffer | null>(null);
   useEffect(() => {
     // no Android o app fica aberto por dias em segundo plano: confere também ao voltar para ele
-    const check = () => void checkApkUpdate(__APP_VERSION__).then((v) => v && setApkUpdate(v));
+    const check = () => void checkUpdate(__APP_VERSION__).then((v) => v && setAppUpdate(v));
     check();
     const onShow = () => document.visibilityState === 'visible' && check();
     document.addEventListener('visibilitychange', onShow);
@@ -205,13 +206,8 @@ export default function App() {
       </nav>
 
       <main className="content">
-        {apkUpdate && (
-          <div className="apk-update" role="status">
-            Saiu a versão <strong>{apkUpdate}</strong> do Claves.{' '}
-            <a href={APK_URL}>Baixar e instalar</a>
-            <span className="muted small"> (instala por cima: seu progresso continua)</span>
-            <button type="button" className="btn-ghost" onClick={() => setApkUpdate(null)} aria-label="Fechar aviso">✕</button>
-          </div>
+        {appUpdate && (
+          <UpdateBanner offer={appUpdate} onClose={() => setAppUpdate(null)} />
         )}
         {(micState.status === 'on' || micState.status === 'test') && (
           <div className="mic-badge" role="status">

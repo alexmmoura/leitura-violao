@@ -19,6 +19,14 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.9.0 — 28/11/2026
+
+- **Atualizar sem baixar outro app:** no celular, quando sai versão nova aparece
+  **"Atualizar agora"** (no topo e em Configurações → "Procurar atualização"). O app baixa
+  só as telas novas (~3 MB), recarrega e o progresso continua. Um .apk novo só será
+  preciso quando mudar a parte do Android (o próprio aviso diz quando).
+- Esta é a última vez que é preciso instalar o .apk à mão para receber as novidades.
+
 ## 1.8.0 — 27/11/2026
 
 Telas do celular redesenhadas para dar foco total à pauta e ao braço.
