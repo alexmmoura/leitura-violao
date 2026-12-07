@@ -19,6 +19,15 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.9.1 — 07/12/2026
+
+- **Escrever na pauta pelo celular com precisão:** encoste o dedo na pauta e deslize para
+  cima ou para baixo; a nota anda uma linha/espaço a cada pedacinho de arrasto. Enquanto o
+  dedo está na pauta a tela não rola (para rolar, arraste por fora dela). A pauta também
+  ficou maior em pé.
+- O nome da nota escolhida não aparece mais antes de confirmar (não entrega a resposta).
+- Botões não deixam mais o texto vazar para fora quando a tela é estreita (ex.: "Confirmar").
+
 ## 1.9.0 — 28/11/2026
 
 - **Atualizar sem baixar outro app:** no celular, quando sai versão nova aparece

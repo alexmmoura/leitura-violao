@@ -483,7 +483,8 @@ export default function TrainingSession(props: Props) {
               <button type="button" className="btn-primary" disabled={!staffDraft} onClick={() => submitStaff(draftRef.current)}>
                 Confirmar
               </button>
-              <span className="muted small">{staffDraft ? pitchName(effectivePitch(staffDraft, fifths), opts) : 'clique numa linha ou espaço'}</span>
+              {/* o nome da nota só aparece depois de confirmar (no retorno), para não entregar a resposta */}
+              {!staffDraft && <span className="muted small">toque ou deslize na pauta</span>}
             </div>
           )}
           <Fretboard

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import VexFlow, { Accidental, Formatter, Renderer, Stave, StaveNote, Voice } from 'vexflow/bravura';
 import { vexKeySpec, type Fifths } from '../core/theory/keySignature';
 import { crispLines, cssColor } from './staffLook';
@@ -59,17 +59,25 @@ const LANDSCAPE = '(orientation: landscape) and (max-height: 520px)';
  * Tamanho do quadro da pauta (px). A altura é fixa para a tela; o que muda de uma
  * questão para outra é a ampliação do desenho dentro dele — assim nada "pula".
  */
-function boxOf(el: HTMLElement): { w: number; h: number } | null {
+function boxOf(el: HTMLElement, pickable: boolean): { w: number; h: number } | null {
   const cs = getComputedStyle(el);
   const w = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
   if (!(w > 0)) return null;
   const landscape = !!window.matchMedia?.(LANDSCAPE).matches && !!el.closest('.train-stage');
-  const h = landscape ? Math.max(120, window.innerHeight - 236) : Math.round((w * (FULL_BOTTOM - FULL_TOP)) / WIDTH);
+  // pauta para escrever: quadro mais alto, para cada linha/espaço ficar maior sob o dedo
+  const ratio = pickable ? PICK_RATIO : (FULL_BOTTOM - FULL_TOP) / WIDTH;
+  const h = landscape
+    ? Math.max(120, window.innerHeight - 236)
+    : Math.round(pickable ? Math.min(w * ratio, Math.max(200, window.innerHeight * 0.42)) : w * ratio);
   return { w, h };
 }
 /** Faixa clicável: Mi3 escrito (corda 6 solta) até Si6 escrito. */
 const PICK_FROM = 3 * 7 + 2;
 const PICK_TO = 6 * 7 + 6;
+/** Altura/largura do quadro da pauta clicável (em pé). */
+const PICK_RATIO = 1.1;
+/** No toque, cada linha/espaço anda com pelo menos este tanto de arrasto (px): dá precisão ao dedo. */
+const TOUCH_STEP = 18;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function toneColor(el: Element, tone: NoteTone | undefined): string | null {
@@ -89,6 +97,9 @@ export default function Staff({ fifths, notes, onRendered, onPick, chord = false
   pickRef.current = onPick;
   const [error, setError] = useState<string | null>(null);
   const pickable = !!onPick;
+  /** Alturas (em unidades do desenho) de cada linha/espaço clicável, de Mi3 para cima. */
+  const pickYs = useRef<number[]>([]);
+  const drag = useRef<{ id: number; startY: number; startIdx: number; idx: number; step: number; mouse: boolean } | null>(null);
   const full = pickable || fullRange;
   // redesenha quando a tela muda de tamanho (ex.: girar o celular)
   const [screen, setScreen] = useState(() => (typeof window === 'undefined' ? '' : `${window.innerWidth}x${window.innerHeight}`));
@@ -160,7 +171,7 @@ export default function Staff({ fifths, notes, onRendered, onPick, chord = false
 
         let { svg, stave } = draw(WIDTH, HEIGHT);
         let view = { y: FULL_TOP, w: WIDTH, h: FULL_BOTTOM - FULL_TOP };
-        const box = svg ? boxOf(el) : null;
+        const box = svg ? boxOf(el, pickable) : null;
         if (svg && box) {
           // altura que o desenho usa de fato: a clave (com o "8" embaixo) e cada nota com
           // suas linhas suplementares e acidente; depois, a maior ampliação que cabe no quadro
@@ -199,6 +210,7 @@ export default function Staff({ fifths, notes, onRendered, onPick, chord = false
             const half = stave.getSpacingBetweenLines() / 2;
             const x = stave.getNoteStartX();
             const w = stave.getNoteEndX() - x;
+            const ys: number[] = [];
             const layer = document.createElementNS(SVG_NS, 'g');
             layer.setAttribute('class', 'staff-pick');
             for (let d = PICK_FROM; d <= PICK_TO; d++) {
@@ -206,6 +218,7 @@ export default function Staff({ fifths, notes, onRendered, onPick, chord = false
               const octave = Math.floor(d / 7);
               const line = VexFlow.keyProperties(toVexKey({ letter, alter: 0, octave }), 'treble').line as number;
               const y = stave.getYForNote(line);
+              ys.push(y);
               const r = document.createElementNS(SVG_NS, 'rect');
               r.setAttribute('x', String(x));
               r.setAttribute('y', String(y - half / 2));
@@ -213,10 +226,12 @@ export default function Staff({ fifths, notes, onRendered, onPick, chord = false
               r.setAttribute('height', String(half));
               r.setAttribute('data-pitch', `${letter}${octave}`);
               r.setAttribute('aria-label', `${letter}${octave}`);
-              r.addEventListener('click', () => pickRef.current?.(letter, octave));
+              // mouse e dedo passam pelo quadro (ver onPointerDown); aqui só o clique do teclado/leitor de tela
+              r.addEventListener('click', (e) => e.detail === 0 && pickRef.current?.(letter, octave));
               layer.appendChild(r);
             }
             svg.appendChild(layer);
+            pickYs.current = ys;
           }
         }
         setError(null);
@@ -230,9 +245,70 @@ export default function Staff({ fifths, notes, onRendered, onPick, chord = false
     };
   }, [fifths, notes, onRendered, label, pickable, chord, screen, full]);
 
+  // ---- escolher a nota tocando/arrastando dentro da pauta ----
+  const svgPoint = (clientY: number) => {
+    const ys = pickYs.current;
+    const ctm = host.current?.querySelector('svg')?.getScreenCTM();
+    if (!ctm || ys.length < 2) return null;
+    const y = new DOMPoint(0, clientY).matrixTransform(ctm.inverse()).y;
+    let idx = 0;
+    ys.forEach((py, i) => {
+      if (Math.abs(py - y) < Math.abs(ys[idx]! - y)) idx = i;
+    });
+    // distância na tela entre uma linha e o espaço vizinho
+    const gap = Math.abs((ys[0]! - ys[1]!) * ctm.d);
+    return { idx, gap };
+  };
+  const pickIdx = (idx: number) => {
+    const d = PICK_FROM + idx;
+    pickRef.current?.(LETTERS[d % 7]!, Math.floor(d / 7));
+  };
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const p = svgPoint(e.clientY);
+    if (!p) return;
+    e.preventDefault();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* sem captura, o arrasto ainda funciona enquanto o dedo estiver sobre a pauta */
+    }
+    const mouse = e.pointerType === 'mouse';
+    drag.current = { id: e.pointerId, startY: e.clientY, startIdx: p.idx, idx: p.idx, step: mouse ? p.gap : Math.max(p.gap, TOUCH_STEP), mouse };
+    pickIdx(p.idx);
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const g = drag.current;
+    if (!g || g.id !== e.pointerId) return;
+    let idx: number;
+    if (g.mouse) {
+      const p = svgPoint(e.clientY);
+      if (!p) return;
+      idx = p.idx;
+    } else {
+      // o dedo anda devagar pelas linhas: começa onde tocou e sobe/desce um passo a cada TOUCH_STEP px
+      idx = g.startIdx + Math.round((g.startY - e.clientY) / g.step);
+    }
+    idx = Math.max(0, Math.min(pickYs.current.length - 1, idx));
+    if (idx !== g.idx) {
+      g.idx = idx;
+      pickIdx(idx);
+    }
+  };
+  const endDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (drag.current?.id === e.pointerId) drag.current = null;
+  };
+
   return (
     <div className={`staff${pickable ? ' is-pickable' : ''}`}>
-      <div ref={host} className="staff-host" />
+      <div
+        ref={host}
+        className="staff-host"
+        onPointerDown={pickable ? onPointerDown : undefined}
+        onPointerMove={pickable ? onPointerMove : undefined}
+        onPointerUp={pickable ? endDrag : undefined}
+        onPointerCancel={pickable ? endDrag : undefined}
+      />
       {overlay}
       {error && <p className="staff-error">Erro ao desenhar a pauta: {error}</p>}
     </div>

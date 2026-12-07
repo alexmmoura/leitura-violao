@@ -198,6 +198,8 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 /* sem contorno: o svg tem stroke="currentColor" e cada faixa clicável virava uma linha a mais */
 .staff-pick rect { fill: transparent; stroke: none; cursor: pointer; }
 .staff-pick rect:hover { fill: var(--window); }
+/* pauta para escrever: o dedo desliza dentro dela sem rolar a tela (a tela rola por fora) */
+.staff.is-pickable .staff-host { touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
 .acc-bar { display: flex; gap: 8px; align-items: center; justify-content: center; }
 .tag.is-staff { background: var(--window); }
 .badge { border: 1px solid var(--border); border-radius: 99px; padding: 2px 10px; font-size: 0.85rem; }
@@ -509,6 +511,8 @@ fieldset { border-radius: 16px; }
 
 /* nada estoura a largura da tela: o que é largo (braço, pauta, tabelas) rola por dentro */
 .content * { min-width: 0; }
+/* ...menos os botões: não encolhem abaixo da palavra mais longa (o texto não vaza para fora) */
+.content :is(button, .btn-primary, .btn-ghost, .chip) { min-width: auto; }
 .content { overflow-x: hidden; }
 @media (max-width: 820px) {
   .reading-head, .train-head { flex-wrap: wrap; gap: 8px; }
