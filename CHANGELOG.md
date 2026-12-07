@@ -19,6 +19,14 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.9.2 — 07/12/2026
+
+- **Conserto do "Atualizar agora":** o botão aparecia, mas a atualização sempre falhava
+  (dizia "sem internet?"). Faltava o código de conferência do pacote que o atualizador exige.
+- Por isso, **uma última vez**, é preciso instalar o .apk novo (o aviso já mostra o link
+  "Baixar e instalar"). Daí em diante o "Atualizar agora" funciona sem baixar .apk.
+- Se a atualização falhar, o aviso agora mostra o motivo e o link do .apk.
+
 ## 1.9.1 — 07/12/2026
 
 - **Escrever na pauta pelo celular com precisão:** encoste o dedo na pauta e deslize para

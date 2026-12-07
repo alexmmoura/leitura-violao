@@ -88,10 +88,12 @@ interface WebManifest {
   version: string;
   minApk: string;
   url: string;
+  /** SHA-256 (hex) do .zip: o atualizador recusa baixar sem ele. */
+  checksum: string;
 }
 
 /** Atualização disponível: pacote de telas (atualiza no app) ou .apk novo (precisa baixar). */
-export type UpdateOffer = { kind: 'web'; version: string; url: string } | { kind: 'apk'; version: string };
+export type UpdateOffer = { kind: 'web'; version: string; url: string; checksum: string } | { kind: 'apk'; version: string };
 
 /** Versão do .apk instalado (a parte nativa), que não muda com a atualização das telas. */
 async function installedApkVersion(): Promise<string | null> {
@@ -115,7 +117,7 @@ async function fetchManifest(now: number, force: boolean): Promise<WebManifest |
     if (!res.ok) return null;
     const m = (await res.json()) as Partial<WebManifest>;
     if (!m.version || !m.url || !m.minApk) return null;
-    const man = { version: String(m.version), url: String(m.url), minApk: String(m.minApk) };
+    const man = { version: String(m.version), url: String(m.url), minApk: String(m.minApk), checksum: String(m.checksum ?? '') };
     try {
       localStorage.setItem(WEB_CHECK_KEY, JSON.stringify({ at: now, m: man }));
     } catch {
@@ -136,7 +138,8 @@ export async function checkUpdate(current: string, { now = Date.now(), force = f
   const m = await fetchManifest(now, force);
   if (m && isNewer(m.version, current)) {
     const apk = await installedApkVersion();
-    if (apk && !isNewer(m.minApk, apk)) return { kind: 'web', version: m.version, url: m.url };
+    // sem checksum (pacote antigo) o atualizador não aceita: aí só resta o .apk
+    if (apk && !isNewer(m.minApk, apk) && m.checksum) return { kind: 'web', version: m.version, url: m.url, checksum: m.checksum };
     return { kind: 'apk', version: m.version };
   }
   const v = await checkApkUpdate(current, { now, force });
@@ -144,11 +147,11 @@ export async function checkUpdate(current: string, { now = Date.now(), force = f
 }
 
 /** Baixa o pacote de telas e troca o app por ele (o app recarrega sozinho ao terminar). */
-export async function applyWebUpdate(u: { version: string; url: string }, onProgress?: (percent: number) => void): Promise<void> {
+export async function applyWebUpdate(u: { version: string; url: string; checksum: string }, onProgress?: (percent: number) => void): Promise<void> {
   const { CapacitorUpdater } = await import('@capgo/capacitor-updater');
   const h = await CapacitorUpdater.addListener('download', (e) => onProgress?.(e.percent));
   try {
-    const bundle = await CapacitorUpdater.download({ url: u.url, version: u.version });
+    const bundle = await CapacitorUpdater.download({ url: u.url, version: u.version, checksum: u.checksum });
     await CapacitorUpdater.set({ id: bundle.id });
   } finally {
     void h.remove();

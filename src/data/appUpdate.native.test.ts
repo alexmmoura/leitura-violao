@@ -50,7 +50,7 @@ describe('atualização dentro do app (pacote de telas)', () => {
   let manifest: unknown = null;
   beforeEach(() => {
     store.clear();
-    manifest = { version: '1.9.1', minApk: '1.9.0', url: 'https://exemplo/claves-web-1.9.1.zip' };
+    manifest = { version: '1.9.1', minApk: '1.9.0', url: 'https://exemplo/claves-web-1.9.1.zip', checksum: 'abc123' };
     native.apk = '1.9.0';
     vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
     vi.stubGlobal(
@@ -66,13 +66,19 @@ describe('atualização dentro do app (pacote de telas)', () => {
 
   it('versão nova que roda no .apk instalado: atualiza dentro do app', async () => {
     const { checkUpdate } = await import('./appUpdate');
-    expect(await checkUpdate('1.9.0', { now: 0 })).toEqual({ kind: 'web', version: '1.9.1', url: 'https://exemplo/claves-web-1.9.1.zip' });
+    expect(await checkUpdate('1.9.0', { now: 0 })).toEqual({ kind: 'web', version: '1.9.1', url: 'https://exemplo/claves-web-1.9.1.zip', checksum: 'abc123' });
   });
 
   it('versão que exige .apk mais novo: oferece baixar o .apk', async () => {
     manifest = { version: '2.0.0', minApk: '2.0.0', url: 'x' };
     const { checkUpdate } = await import('./appUpdate');
     expect(await checkUpdate('1.9.1', { now: 0 })).toEqual({ kind: 'apk', version: '2.0.0' });
+  });
+
+  it('pacote sem checksum (o atualizador recusaria): oferece o .apk', async () => {
+    manifest = { version: '1.9.1', minApk: '1.9.0', url: 'x' };
+    const { checkUpdate } = await import('./appUpdate');
+    expect(await checkUpdate('1.9.0', { now: 0 })).toEqual({ kind: 'apk', version: '1.9.1' });
   });
 
   it('já na versão mais nova: nada a oferecer', async () => {

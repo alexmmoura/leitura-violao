@@ -38,7 +38,8 @@ jobs:
           (cd dist && zip -qr "$RUNNER_TEMP/claves-web-$VER.zip" .)
           mkdir -p dist/app-update
           mv "$RUNNER_TEMP/claves-web-$VER.zip" dist/app-update/
-          printf '{"version":"%s","minApk":"%s","url":"https://alexmmoura.github.io/leitura-violao/app-update/claves-web-%s.zip"}\n' "$VER" "$MIN" "$VER" > dist/app-update/update.json
+          SUM=$(sha256sum "dist/app-update/claves-web-$VER.zip" | cut -d' ' -f1)
+          printf '{"version":"%s","minApk":"%s","url":"https://alexmmoura.github.io/leitura-violao/app-update/claves-web-%s.zip","checksum":"%s"}\n' "$VER" "$MIN" "$VER" "$SUM" > dist/app-update/update.json
           cat dist/app-update/update.json
           ls -la dist/app-update
       - uses: actions/upload-pages-artifact@v3
