@@ -19,6 +19,17 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.10.0 — 12/12/2026
+
+- **Escalas na Leitura imediata de notas:** novo campo "Escala". Escolha uma das 16
+  escalas (maior, menores, pentatônicas, blues, modos gregos, hexafônica, diminutas,
+  bebop) e a tônica: as questões passam a ser só as notas dessa escala, na região e nas
+  cordas escolhidas. Funciona nos dois sentidos (pauta → braço e braço → pauta).
+- Ordem: subindo e descendo, só subindo, só descendo, ou notas da escala sorteadas.
+  "Uma volta" faz a escala inteira uma vez; no braço → pauta, a casa seguinte fica perto
+  da anterior, como na mão.
+- Ferramentas → Escalas continua igual.
+
 ## 1.9.2 — 07/12/2026
 
 - **Conserto do "Atualizar agora":** o botão aparecia, mas a atualização sempre falhava

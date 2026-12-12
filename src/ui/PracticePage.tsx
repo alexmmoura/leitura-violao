@@ -1,11 +1,15 @@
-import { useCallback, useMemo, useState } from 'react';
-import { generateFretQuestion } from '../core/exercise/fretQuestion';
-import { candidatePool, generateNoteQuestion, type NoteQuestionConfig } from '../core/exercise/noteQuestion';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { validLocations } from '../core/exercise/constraints';
+import { buildFretQuestion, generateFretQuestion } from '../core/exercise/fretQuestion';
+import { baseConstraints, buildQuestion, candidatePool, generateNoteQuestion, type NoteQuestionConfig } from '../core/exercise/noteQuestion';
+import { nearestLocation, SCALE_ORDER_LABEL, scaleCycle, scalePool, scaleSpelling, type ScaleOrder } from '../core/exercise/scaleNotes';
+import type { FretLocation } from '../core/instrument/instrument';
+import { SCALES } from '../core/theory/tools';
 import { createRng, randomSeed } from '../core/exercise/rng';
 import { makeGuitar } from '../core/instrument/instrument';
 import { fixedPosition, fretWindow, OPEN_POSITION, positionLabel, roman, WHOLE_NECK, type PositionSpec } from '../core/instrument/position';
 import { keyLabel } from '../core/theory/keySignature';
-import { spelledToMidi } from '../core/theory/pitch';
+import { letterName, alterSymbol, spelledToMidi, writtenMidiOf, writtenToSounding, type SpelledPitch } from '../core/theory/pitch';
 import type { Settings } from '../data/settings';
 import Fretboard from './Fretboard';
 import TrainingSession, { type SessionQuestion } from './TrainingSession';
@@ -27,7 +31,11 @@ interface UiConfig {
   accidentals: NoteQuestionConfig['accidentals'];
   fifths: number;
   answerMode: NoteQuestionConfig['answerMode'];
-  length: number; // 0 = sem fim
+  length: number; // 0 = sem fim; -1 = uma volta da escala
+  /** '' = notas avulsas; senão, o id de uma escala de Ferramentas → Escalas. */
+  scale: string;
+  scaleTonic: number;
+  scaleOrder: ScaleOrder;
 }
 
 const DEFAULT_UI: UiConfig = {
@@ -41,6 +49,9 @@ const DEFAULT_UI: UiConfig = {
   fifths: 0,
   answerMode: 'any',
   length: 20,
+  scale: '',
+  scaleTonic: 0,
+  scaleOrder: 'updown',
 };
 
 const DIRECTION_LABEL: Record<DirectionChoice, string> = {
@@ -59,11 +70,15 @@ export default function PracticePage({ settings }: { settings: Settings }) {
   const inst = useMemo(() => makeGuitar({ frets: settings.frets }), [settings.frets]);
   const [ui, setUi] = useState<UiConfig>(DEFAULT_UI);
   const [runKey, setRunKey] = useState<number | null>(null);
+  const scale = SCALES.find((s) => s.id === ui.scale) ?? null;
+  /** Último local usado numa escala (o próximo fica perto, como na mão). */
+  const lastLoc = useRef<FretLocation | null>(null);
 
   const cfg: NoteQuestionConfig = useMemo(
     () => ({
-      fifths: ui.fifths,
-      accidentals: ui.accidentals,
+      // escala: sem armadura, cada alteração aparece desenhada junto da nota
+      fifths: scale ? 0 : ui.fifths,
+      accidentals: scale ? 'chromatic' : ui.accidentals,
       strings: ui.strings,
       position: toPositionSpec(ui),
       minFret: 0,
@@ -73,16 +88,34 @@ export default function PracticePage({ settings }: { settings: Settings }) {
       maxWritten: 76 + inst.frets,
       answerMode: ui.direction === 'staff>fretboard' ? ui.answerMode : 'any',
     }),
-    [ui, inst.frets],
+    [ui, inst.frets, scale],
   );
-  const poolSize = useMemo(() => candidatePool(cfg, inst).length, [cfg, inst]);
+  const sPool = useMemo<SpelledPitch[] | null>(() => (scale ? scalePool(cfg, inst, ui.scaleTonic, scale) : null), [cfg, inst, ui.scaleTonic, scale]);
+  const cycle = useMemo(() => (sPool ? scaleCycle(sPool, ui.scaleOrder) : []), [sPool, ui.scaleOrder]);
+  const poolSize = useMemo(() => (sPool ? sPool.length : candidatePool(cfg, inst).length), [sPool, cfg, inst]);
+  const total = ui.length === -1 ? (scale ? (ui.scaleOrder === 'random' ? poolSize : cycle.length) : 20) : ui.length;
   const win = useMemo(() => (cfg.position.kind === 'whole' ? null : fretWindow(cfg.position, inst.frets)), [cfg.position, inst.frets]);
 
   const nextQuestion = useCallback(
     (prev: SessionQuestion | null, index: number): SessionQuestion | null => {
-      if (ui.length > 0 && index >= ui.length) return null;
+      if (total > 0 && index >= total) return null;
       const seed = randomSeed();
       const dir = ui.direction === 'mixed' ? (createRng(seed).next() < 0.5 ? 'staff>fretboard' : 'fretboard>staff') : ui.direction;
+      if (sPool) {
+        if (index === 0) lastLoc.current = null;
+        let p: SpelledPitch;
+        if (ui.scaleOrder === 'random') {
+          const rng = createRng(seed);
+          p = rng.pick(sPool);
+          for (let i = 0; i < 8 && prev && sPool.length > 1 && spelledToMidi(p) === spelledToMidi(prev.written); i++) p = rng.pick(sPool);
+        } else p = cycle[index % cycle.length]!;
+        const locs = validLocations(writtenToSounding(writtenMidiOf(p), inst.transposition), inst, baseConstraints(cfg));
+        const loc = nearestLocation(locs, ui.scaleOrder === 'random' ? null : lastLoc.current);
+        lastLoc.current = loc;
+        return dir === 'staff>fretboard'
+          ? buildQuestion(p, cfg, inst, seed, cfg.answerMode === 'string' ? loc.string : undefined)
+          : buildFretQuestion(p, loc, cfg.fifths, inst, seed);
+      }
       // Intercalação: nunca a mesma altura duas vezes seguidas, em qualquer sentido.
       for (let attempt = 0; attempt < 10; attempt++) {
         const s = seed + attempt;
@@ -91,7 +124,7 @@ export default function PracticePage({ settings }: { settings: Settings }) {
       }
       return dir === 'staff>fretboard' ? generateNoteQuestion(cfg, inst, seed) : generateFretQuestion(cfg, inst, seed);
     },
-    [cfg, inst, ui.direction, ui.length, poolSize],
+    [cfg, inst, ui.direction, total, poolSize, sPool, cycle, ui.scaleOrder],
   );
 
   const toggleString = (s: number) =>
@@ -100,6 +133,10 @@ export default function PracticePage({ settings }: { settings: Settings }) {
       const strings = has ? u.strings.filter((x) => x !== s) : [...u.strings, s].sort();
       return { ...u, strings: strings.length ? strings : u.strings };
     });
+
+  const nameOf = (x: { letter: SpelledPitch['letter']; alter: SpelledPitch['alter'] }) => letterName(x.letter, settings.naming) + (x.alter ? alterSymbol(x.alter) : '');
+  const tonicName = scale ? nameOf(scaleSpelling(ui.scaleTonic, scale)[0]!) : '';
+  const tonicOptions = Array.from({ length: 12 }, (_, pc) => ({ pc, name: nameOf(scaleSpelling(pc, scale ?? SCALES[0]!)[0]!) }));
 
   if (runKey !== null) {
     return (
@@ -112,12 +149,12 @@ export default function PracticePage({ settings }: { settings: Settings }) {
         module="A"
         title={
           <>
-            <strong>{DIRECTION_LABEL[ui.direction].split(' (')[0]}</strong> · {positionLabel(cfg.position)} · {keyLabel(cfg.fifths).split(' (')[0]}
+            <strong>{DIRECTION_LABEL[ui.direction].split(' (')[0]}</strong> · {positionLabel(cfg.position)} · {scale ? `${tonicName} ${scale.name.toLowerCase()}` : keyLabel(cfg.fifths).split(' (')[0]}
           </>
         }
-        total={ui.length}
+        total={total}
         nextQuestion={nextQuestion}
-        sessionConfig={{ ...cfg, direction: ui.direction }}
+        sessionConfig={{ ...cfg, direction: ui.direction, ...(scale ? { scale: scale.id, scaleTonic: ui.scaleTonic, scaleOrder: ui.scaleOrder } : {}) }}
         onExit={() => setRunKey(null)}
       />
     );
@@ -127,7 +164,7 @@ export default function PracticePage({ settings }: { settings: Settings }) {
     <section className="page">
       <header className="page-head">
         <h1>Reconhecimento de notas</h1>
-        <p className="muted">Módulos A e B — da pauta para o braço e do braço para a pauta.</p>
+        <p className="muted">Módulos A e B — da pauta para o braço e do braço para a pauta, com notas avulsas ou com as notas de uma escala.</p>
       </header>
 
       <div className="config-grid">
@@ -182,6 +219,7 @@ export default function PracticePage({ settings }: { settings: Settings }) {
             ))}
           </div>
           <select value={ui.length} onChange={(e) => setUi({ ...ui, length: Number(e.target.value) })} aria-label="Número de questões">
+            {scale && <option value={-1}>Uma volta ({total} nota{total === 1 ? '' : 's'})</option>}
             {[10, 20, 30, 50].map((n) => (
               <option key={n} value={n}>{n} questões</option>
             ))}
@@ -189,6 +227,31 @@ export default function PracticePage({ settings }: { settings: Settings }) {
           </select>
         </fieldset>
 
+        <fieldset>
+          <legend>Escala</legend>
+          <select value={ui.scale} onChange={(e) => setUi({ ...ui, scale: e.target.value, length: e.target.value ? -1 : ui.length === -1 ? 20 : ui.length })} aria-label="Escala">
+            <option value="">Notas avulsas (sem escala)</option>
+            {SCALES.map((s) => (
+              <option key={s.id} value={s.id}>{s.name}</option>
+            ))}
+          </select>
+          {scale && (
+            <>
+              <select value={ui.scaleTonic} onChange={(e) => setUi({ ...ui, scaleTonic: Number(e.target.value) })} aria-label="Tônica da escala">
+                {tonicOptions.map((t) => (
+                  <option key={t.pc} value={t.pc}>Tônica: {t.name}</option>
+                ))}
+              </select>
+              <select value={ui.scaleOrder} onChange={(e) => setUi({ ...ui, scaleOrder: e.target.value as ScaleOrder })} aria-label="Ordem das notas">
+                {(Object.keys(SCALE_ORDER_LABEL) as ScaleOrder[]).map((o) => (
+                  <option key={o} value={o}>{SCALE_ORDER_LABEL[o]}</option>
+                ))}
+              </select>
+            </>
+          )}
+        </fieldset>
+
+        {!scale && (
         <fieldset>
           <legend>Notas e armadura</legend>
           <select value={ui.accidentals} onChange={(e) => setUi({ ...ui, accidentals: e.target.value as UiConfig['accidentals'] })} aria-label="Acidentes">
@@ -203,12 +266,18 @@ export default function PracticePage({ settings }: { settings: Settings }) {
             ))}
           </select>
         </fieldset>
+        )}
       </div>
 
       <div className="preview">
         <p className="muted">
           {positionLabel(cfg.position)} · cordas {ui.strings.join(', ')} · <strong>{poolSize}</strong> nota{poolSize === 1 ? '' : 's'} possíve{poolSize === 1 ? 'l' : 'is'}
         </p>
+        {scale && sPool && sPool.length > 0 && (
+          <p className="muted small">
+            {tonicName} {scale.name.toLowerCase()}: {scaleSpelling(ui.scaleTonic, scale).map(nameOf).join(' – ')}
+          </p>
+        )}
         <Fretboard inst={inst} settings={{ ...settings, showNoteNames: true }} window={win} />
       </div>
 

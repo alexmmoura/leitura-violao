@@ -89,7 +89,7 @@ const STUDY: { group: string; items: Entry[] }[] = [
       { id: 'solfege', icon: '🎤', title: 'Solfejo (lições)', about: 'Lições numeradas por tonalidade: cante e o microfone confere.' },
       { id: 'rhythmLessons', icon: '🥁', title: 'Leitura rítmica (lições)', about: '40 ritmos em ordem de dificuldade para bater no tempo.' },
       { id: 'rhythm', icon: '🎲', title: 'Ritmo livre', about: 'Ritmos novos sorteados por nível e reconhecimento de figuras.' },
-      { id: 'flashcards', icon: '⚡', title: 'Leitura imediata de notas', about: 'Flashcards: nota na pauta ↔ lugar no braço.' },
+      { id: 'flashcards', icon: '⚡', title: 'Leitura imediata de notas', about: 'Flashcards: nota na pauta ↔ lugar no braço, avulsas ou de uma escala.' },
       { id: 'scores', icon: '📚', title: 'Minhas partituras', about: 'Suas músicas: crie no braço, cole uma tab ou importe MusicXML.' },
     ],
   },

@@ -1,7 +1,7 @@
 {
   "name": "leitura-violao",
   "private": true,
-  "version": "1.9.2",
+  "version": "1.10.0",
   "clavesMinApk": "1.9.2",
   "description": "Plataforma local-first de leitura musical e domínio do braço do violão",
   "license": "MIT",
