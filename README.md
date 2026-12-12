@@ -21,31 +21,24 @@ sempre a mesma). Eles **não** ficam nesta pasta e não passam de um computador 
 Faça de vez em quando **Configurações → Exportar backup (JSON)** e guarde o arquivo. Para continuar em outro
 computador: copie esta pasta para lá, abra com `Iniciar.cmd` e use **Importar backup…** (substitui os dados de lá).
 
-**Em outro computador (ex.: em casa), sem instalar nada**: leve o arquivo `Documentos\LeituraNoViolao-portatil.zip`
-(pendrive, Google Drive, e-mail para você mesmo), extraia numa pasta fixa e dê dois cliques em `Iniciar.cmd`. O pacote
-já traz o Node.js dentro. Depois de mudanças no app, gere um pacote novo com
-`powershell -ExecutionPolicy Bypass -File .\Gerar-pacote-portatil.ps1` (após `npm run build`).
+**Em outro computador (ex.: em casa)**: abra <https://alexmmoura.github.io/leitura-violao/> no Chrome/Edge e clique
+em **Instalar** na barra de endereço (ou rode `Instalar-Claves-no-Windows.cmd`, que cria o atalho). Para também
+editar o app lá: `git clone https://github.com/alexmmoura/leitura-violao.git`, `npm install` e abra a pasta no Claude.
 
 **No celular Android — app de verdade (recomendado)**: no celular, abra
 <https://github.com/alexmmoura/leitura-violao/releases/latest/download/Claves.apk>, abra o arquivo baixado e, quando o
 Android pedir, permita **instalar apps** vindos do navegador (Chrome). O Claves aparece entre os apps, abre em tela cheia,
-funciona sem internet e usa o microfone (o Android pergunta na 1ª vez). Quando sair versão nova o próprio app avisa;
-baixe e instale por cima — o progresso continua. Para trazer o progresso do PC ou do Chrome: **Exportar backup** lá e
-**Importar backup…** no app (no app, Exportar abre o Compartilhar do Android: salve no Drive, por exemplo).
+funciona sem internet e usa o microfone (o Android pergunta na 1ª vez). Quando sai versão nova, o app mostra
+**"Atualizar agora"** e baixa só as telas novas (sem .apk); só pede o .apk de novo quando muda a parte do Android.
+Para trazer o progresso do PC: **Exportar backup** lá e **Importar backup…** no app (no app, Exportar abre o
+Compartilhar do Android: salve no Drive, por exemplo).
 O .apk é montado de graça pelo GitHub (`.github/workflows/android.yml`, com o [Capacitor](https://capacitorjs.com)) a
 cada versão marcada (`git tag vX.Y.Z` + `git push origin vX.Y.Z`), assinado com a chave guardada em
-`DocumentosClaves-chave-android` (cópia nos *secrets* do repositório: `CLAVES_KEYSTORE_B64` e `CLAVES_KEYSTORE_PASSWORD`).
+`Documentos\Claves-chave-android` (cópia nos *secrets* do repositório: `CLAVES_KEYSTORE_B64` e `CLAVES_KEYSTORE_PASSWORD`).
 **Não perca essa chave**: sem ela, a versão seguinte não instala por cima da anterior.
 
-**No celular pelo navegador** (PWA: também instala pelo Chrome e funciona offline). Dois caminhos:
-
-1. *Completo* — hospedar a pasta `dist/` num endereço **https** gratuito. Ex.: em
-   [app.netlify.com/drop](https://app.netlify.com/drop), arraste o conteúdo de `Documentos\LeituraNoViolao-para-celular.zip`
-   (extraído) e abra o endereço gerado no Chrome do celular → menu ⋮ → **Instalar app / Adicionar à tela inicial**.
-   Com https funcionam o microfone e o uso sem internet. O app não envia dados: o progresso fica no próprio celular.
-2. *Rápido, em casa* — dê dois cliques em `Iniciar-para-celular.cmd` e abra no celular (mesma rede Wi-Fi) o endereço
-   `http://192.168…:4173` mostrado na janela. Sem https, o microfone e o modo offline **não** funcionam no celular,
-   e qualquer aparelho da rede pode abrir o app enquanto a janela estiver aberta (não use na rede do trabalho).
+**No celular pelo navegador** (sem o .apk): abra o endereço do site no Chrome do celular → menu ⋮ →
+**Instalar app / Adicionar à tela inicial**. Também funciona sem internet e com microfone.
 
 O progresso do celular é separado do PC: leve-o com Exportar/Importar backup.
 
@@ -99,20 +92,10 @@ O passo a passo completo de cada função está dentro do app, em **Como estudar
 
 **Publicado:** código em <https://github.com/alexmmoura/leitura-violao> · app em <https://alexmmoura.github.io/leitura-violao/> (é este endereço que se instala no celular).
 
-O projeto já traz `.github/workflows/publicar.yml`. Depois de colocado num repositório do GitHub:
-
 - cada alteração enviada fica registrada no histórico (dá para voltar a qualquer versão anterior);
-- a cada envio o GitHub **roda os 169 testes**; se algum falhar, nada é publicado e a versão no ar continua a anterior;
-- se passar, o app é publicado sozinho no **GitHub Pages** (endereço https gratuito, `https://USUARIO.github.io/REPOSITORIO/`),
-  que é o endereço para instalar no celular Android (Chrome → ⋮ → Instalar app), com microfone e uso offline.
-
-**Jeito fácil**: dois cliques em `Salvar-e-publicar.cmd` — roda os testes, monta o app, registra a versão e envia
-(na primeira vez pede o endereço do repositório e o login do GitHub abre no navegador).
-
-Passos manuais equivalentes (uma vez): instalar o Git (já instalado neste PC); criar um repositório no GitHub; na pasta do projeto, `git init`, `git add .`,
-`git commit -m "Versão inicial"`, `git branch -M main`, `git remote add origin <endereço do repositório>`, `git push -u origin main`;
-no GitHub, em *Settings → Pages → Source*, escolher **GitHub Actions**.
-Repositório público: Pages é gratuito. Repositório privado: Pages exige plano pago.
+- a cada envio para `main` o GitHub **roda os testes**; se algum falhar, nada é publicado e a versão no ar continua a anterior;
+- se passar, o app é publicado sozinho no **GitHub Pages**, junto com o pacote do "Atualizar agora" do celular;
+- a etiqueta `vX.Y.Z` monta o `Claves.apk`. O passo a passo de lançar uma versão está no `CHANGELOG.md` e no `CLAUDE.md`.
 
 Regra para quem alterar o app: toda função nova do núcleo entra com teste em `src/**/*.test.ts`; rode `npm test` antes de enviar.
 
