@@ -16,6 +16,7 @@ import ChordsPage from './ChordsPage';
 import EarPage from './EarPage';
 import GuidePage from './GuidePage';
 import ScoresPage from './ScoresPage';
+import RepertoireShelfPage from './RepertoireShelfPage';
 import SettingsPage from './SettingsPage';
 import StatsPage from './StatsPage';
 import TheoryPage from './TheoryPage';
@@ -30,7 +31,7 @@ import UpdateBanner from './UpdateBanner';
  * inferior; no computador, barra lateral. Cada aba é uma lista de cartões que
  * abre as telas; as telas têm botão de voltar.
  */
-type TabId = 'home' | 'tools' | 'theory' | 'more';
+type TabId = 'home' | 'songs' | 'tools' | 'theory' | 'more';
 type PageId =
   | TabId
   | 'guide'
@@ -63,6 +64,7 @@ const MODULE_PAGE: Record<ModuleKey, PageId> = {
 
 const TABS: { id: TabId; label: string; icon: string }[] = [
   { id: 'home', label: 'Estudar', icon: '✎' },
+  { id: 'songs', label: 'Repertório', icon: '♫' },
   { id: 'tools', label: 'Ferramentas', icon: '▤' },
   { id: 'theory', label: 'Teoria', icon: '❏' },
   { id: 'more', label: 'Mais', icon: '⚙' },
@@ -240,6 +242,7 @@ export default function App() {
         )}
         {page === 'today' && <TodayPage settings={settings} onExit={() => navigate('home')} />}
         {page === 'more' && <Hub title="Mais" lead="Acompanhamento, microfone e ajustes." groups={[{ group: '', items: MORE }]} go={navigate} />}
+        {page === 'songs' && <RepertoireShelfPage settings={settings} onOpenScores={() => navigate('scores')} />}
         {page === 'tools' && <ToolsPage settings={settings} />}
         {page === 'theory' && <TheoryPage />}
         {page === 'guide' && <GuidePage go={navigate} settings={settings} />}

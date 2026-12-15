@@ -40,6 +40,8 @@ export interface ScoreDef {
   readonly createdAt: number;
   /** Avisos da importação (ex.: acordes reduzidos à nota mais aguda). */
   readonly warnings?: readonly string[];
+  /** Está em "Meu repertório" (músicas guardadas para tocar, sem exercício). */
+  readonly inRepertoire?: boolean;
 }
 
 /** Figuras com desenho simples, da maior para a menor. */

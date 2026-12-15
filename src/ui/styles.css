@@ -780,3 +780,12 @@ fieldset { border-radius: 16px; }
   :root[data-staff='paper'] .reading .melody-host { padding-top: 6px; padding-bottom: 6px; margin-bottom: 4px; }
   .reading .melody-host.is-follow { max-height: calc(100dvh - 166px) !important; }
 }
+
+/* --- Meu repertório --- */
+.shelf-card { display: flex; align-items: center; gap: 8px; padding: 0; }
+.shelf-open { flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; background: transparent; border: 0; padding: 12px 14px; color: inherit; }
+.shelf-open > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.shelf-remove { margin-right: 8px; }
+.shelf-actions { justify-content: center; margin-top: 14px; }
+.play-head, .play-controls { justify-content: center; }
+.play-controls input[type='range'] { vertical-align: middle; }

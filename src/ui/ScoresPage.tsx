@@ -75,7 +75,9 @@ export default function ScoresPage({ settings, sharedAudio = null, onSharedAudio
   const { list, reload } = useScores();
 
   const save = async (s: ScoreDef) => {
-    await db.scores.put(s);
+    // editar não tira a música de Meu repertório
+    const old = await db.scores.get(s.id);
+    await db.scores.put(old?.inRepertoire && s.inRepertoire === undefined ? { ...s, inRepertoire: true } : s);
     reload();
     setView({ kind: 'list' });
   };
@@ -148,6 +150,14 @@ export default function ScoresPage({ settings, sharedAudio = null, onSharedAudio
                         </button>
                         <button
                           type="button"
+                          aria-pressed={!!s.inRepertoire}
+                          title={s.inRepertoire ? 'Tirar de Meu repertório' : 'Guardar em Meu repertório, para tocar'}
+                          onClick={() => void db.scores.update(s.id, { inRepertoire: !s.inRepertoire }).then(reload)}
+                        >
+                          {s.inRepertoire ? '✓ No repertório' : '＋ Repertório'}
+                        </button>
+                        <button
+                          type="button"
                           className="btn-ghost"
                           onClick={() => {
                             if (confirm(`Excluir "${s.title}"? Isso não pode ser desfeito.`)) void db.scores.delete(s.id).then(reload);
@@ -162,7 +172,7 @@ export default function ScoresPage({ settings, sharedAudio = null, onSharedAudio
               </tbody>
             </table>
           )}
-          <p className="muted small">As partituras ficam neste navegador e entram no backup (Configurações → Exportar backup).</p>
+          <p className="muted small">As partituras ficam neste aparelho (abrem sem internet) e entram no backup (Configurações → Exportar backup). "＋ Repertório" guarda a música na aba Meu repertório, para tocar.</p>
         </>
       )}
 

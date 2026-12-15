@@ -19,6 +19,15 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.12.0 — 15/12/2026
+
+- Aba nova **♫ Repertório** (Meu repertório), na barra de baixo: as músicas guardadas
+  para **tocar**, separadas dos exercícios. Abre direto a partitura com a tablatura,
+  grande, sem nota nem microfone; a tela fica acesa; "Ouvir" toca a melodia (andamento
+  ajustável) e marca a nota da vez. Tudo no aparelho, sem internet.
+- Em Minhas partituras, "＋ Repertório" põe ou tira uma música do repertório (ou use
+  "＋ Adicionar" na própria aba). Editar a música não a tira do repertório.
+
 ## 1.11.1 — 15/12/2026
 
 - A 1.11.0 chega pelo **"Atualizar agora"**, sem baixar o .apk: a transcrição funciona
