@@ -26,6 +26,14 @@ export interface NoteEvent {
   readonly onsetT: number;
   /** Instante em que a nota foi confirmada (s). onsetT ≤ confirmT. */
   readonly confirmT: number;
+  /**
+   * Nota tocada AGORA (vale como resposta): começou com um ataque (energia subindo de
+   * repente) ou é uma altura sem parentesco com a nota anterior. false = som que sobrou
+   * da nota anterior (corda ainda vibrando voltando acima da porta, ou um harmônico dela:
+   * oitava, 5ª, 4ª) — não deve responder sozinho à pergunta seguinte.
+   * Na voz é sempre true (não há ataque a medir).
+   */
+  readonly fresh: boolean;
 }
 
 export interface TrackerOptions {
@@ -68,6 +76,7 @@ export class NoteTracker {
   private recentRms: number[] = [];
   private attackT: number | null = null;
   private emittedSinceAttack = false;
+  private lastEmitted: number | null = null;
 
   constructor(private readonly opts: TrackerOptions = DEFAULT_TRACKER) {}
 
@@ -78,6 +87,7 @@ export class NoteTracker {
     this.recentRms = [];
     this.attackT = null;
     this.emittedSinceAttack = false;
+    this.lastEmitted = null;
   }
 
   /** Nota soando agora (já confirmada), ou null. */
@@ -136,8 +146,12 @@ export class NoteTracker {
       const sorted = [...c.cents].sort((a, b) => a - b);
       this.current = c.midi;
       this.emittedSinceAttack = true;
-      const onsetT = this.attackT !== null && this.attackT <= c.startT + 1e-9 && c.startT - this.attackT < 0.08 ? this.attackT : c.startT;
-      return { midi: c.midi, cents: sorted[Math.floor(sorted.length / 2)]!, freq: c.freq, onsetT, confirmT: f.t };
+      const attacked = this.attackT !== null && this.attackT <= c.startT + 1e-9 && c.startT - this.attackT < 0.08;
+      const onsetT = attacked ? this.attackT! : c.startT;
+      const before = this.lastEmitted;
+      const residue = before !== null && [0, 5, 7].includes(Math.abs(c.midi - before) % 12);
+      this.lastEmitted = c.midi;
+      return { midi: c.midi, cents: sorted[Math.floor(sorted.length / 2)]!, freq: c.freq, onsetT, confirmT: f.t, fresh: !!o.voice || attacked || !residue };
     }
     return null;
   }

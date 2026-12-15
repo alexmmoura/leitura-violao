@@ -14,7 +14,7 @@ import { db, localDay, type ModuleId, type ReadingSummary } from '../data/db';
 import type { Settings } from '../data/settings';
 import { secs } from './format';
 import Fretboard, { type Mark } from './Fretboard';
-import { audioTimeToPerf, mic, useMicNotes, useMicStatus } from '../audio/microphone';
+import { audioTimeToPerf, isFreshAnswer, mic, useMicNotes, useMicStatus } from '../audio/microphone';
 import type { NoteEvent } from '../core/audio/tracker';
 import { useMidiLocations } from '../audio/midiInput';
 import MelodyStaff, { type EventMark } from './MelodyStaff';
@@ -182,6 +182,7 @@ export default function ReadingSession({ melody, mode, bpm, inst, settings, modu
   /** Pelo microfone só a altura é verificável (a região não). */
   const onStaticPitch = (n: NoteEvent) => {
     if (phase !== 'run' || k >= notes.length) return;
+    if (!isFreshAnswer(n, noteShownAt.current)) return; // nota anterior ainda soando
     const ok = same(n.midi, notes[k]!.sounding!);
     answerStatic(ok ? 'ok' : 'bad', ok ? melody.fingering.notes[k]!.loc : null, audioTimeToPerf(n.onsetT));
   };

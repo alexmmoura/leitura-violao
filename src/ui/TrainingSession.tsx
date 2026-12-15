@@ -8,7 +8,7 @@ import type { FretWindow } from '../core/instrument/position';
 import { keyAlterFor, type Fifths } from '../core/theory/keySignature';
 import { diatonicIndex, LETTERS, pitchName, type Alter, type Letter } from '../core/theory/pitch';
 import { db, localDay, type InputMethod, type ModuleId } from '../data/db';
-import { audioTimeToPerf, mic, useMicNotes, useMicStatus } from '../audio/microphone';
+import { audioTimeToPerf, isFreshAnswer, mic, useMicNotes, useMicStatus } from '../audio/microphone';
 import { useMidiLocations } from '../audio/midiInput';
 import type { NoteEvent } from '../core/audio/tracker';
 import { classifyPitch } from '../core/exercise/validate';
@@ -210,6 +210,7 @@ export default function TrainingSession(props: Props) {
 
   const submitPitch = (n: NoteEvent) => {
     if (!question || question.kind !== 'staff>fretboard' || question.answerMode === 'all' || answered.current) return;
+    if (!isFreshAnswer(n, shownAt.current)) return; // corda da pergunta anterior ainda soando
     answered.current = true;
     lastInput.current = 'microphone';
     const rtMs = Math.max(0, Math.round(audioTimeToPerf(n.onsetT) - shownAt.current));

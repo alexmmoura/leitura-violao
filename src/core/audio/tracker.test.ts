@@ -136,3 +136,31 @@ describe('rastreador no modo voz (solfejo)', () => {
     expect(run(voice(), frames).map((e) => e.midi)).toEqual([60, 62, 64]);
   });
 });
+
+describe('som que sobra da nota anterior (resposta pelo microfone)', () => {
+  it('nota tocada com ataque é resposta; a mesma corda voltando acima da porta não é', () => {
+    const tr = new NoteTracker();
+    const frames: Frame[] = [frame(0, null, 0.001)];
+    let t = HOP;
+    for (let i = 0; i < 6; i++, t += HOP) frames.push(frame(t, 52, 0.2 * Math.pow(0.9, i)));
+    // decaindo: cai abaixo da porta por alguns quadros e volta, fraca, sem ataque
+    for (let i = 0; i < 5; i++, t += HOP) frames.push(frame(t, null, 0.008));
+    for (let i = 0; i < 6; i++, t += HOP) frames.push(frame(t, 52, 0.011));
+    const ev = run(tr, frames);
+    expect(ev.map((e) => [e.midi, e.fresh])).toEqual([[52, true], [52, false]]);
+  });
+
+  it('harmônico da corda anterior (oitava, 5ª) sem ataque não é resposta', () => {
+    const tr = new NoteTracker();
+    const seq = [...Array(12).fill(52), 64, 64, 64, 64, 71, 71, 71, 71];
+    const ev = run(tr, seq.map((m, i) => frame(i * HOP, m)));
+    expect(ev.map((e) => [e.midi, e.fresh])).toEqual([[52, true], [64, false], [71, false]]);
+  });
+
+  it('nota nova sem parentesco, tocada por cima da corda que ainda soa, é resposta', () => {
+    const tr = new NoteTracker();
+    const seq = [...Array(12).fill(52), 56, 56, 56, 56];
+    const ev = run(tr, seq.map((m, i) => frame(i * HOP, m)));
+    expect(ev.map((e) => [e.midi, e.fresh])).toEqual([[52, true], [56, true]]);
+  });
+});

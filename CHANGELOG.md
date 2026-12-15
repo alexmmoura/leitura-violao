@@ -19,6 +19,15 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.10.1 — 15/12/2026
+
+- **Microfone não pula mais perguntas sozinho:** depois de acertar uma nota, a corda que
+  continua vibrando não conta mais como resposta para a pergunta seguinte. Só vale a nota
+  tocada depois que a pergunta aparece (ataque novo, ou uma nota sem parentesco com a
+  anterior). Vale na Leitura imediata de notas e na leitura nota a nota (frases e obras).
+- Se a corda anterior ainda soa forte e a nota nova é uma 4ª, 5ª ou oitava dela, toque com
+  firmeza (ou abafe a anterior) para o microfone perceber o ataque.
+
 ## 1.10.0 — 12/12/2026
 
 - **Escalas na Leitura imediata de notas:** novo campo "Escala". Escolha uma das 16

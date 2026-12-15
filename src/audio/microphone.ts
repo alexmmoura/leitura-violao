@@ -212,6 +212,15 @@ export function useMicNotes(cb: (n: NoteEvent) => void, active: boolean) {
   }, [active]);
 }
 
+/**
+ * A nota ouvida é uma RESPOSTA à pergunta mostrada em `shownAtPerf` (performance.now)?
+ * Só se a corda foi tocada (ataque) depois que a pergunta apareceu: o som que sobra da
+ * nota anterior, ainda vibrando, não responde sozinho à pergunta seguinte.
+ */
+export function isFreshAnswer(n: NoteEvent, shownAtPerf: number): boolean {
+  return n.fresh && audioTimeToPerf(n.onsetT) >= shownAtPerf - 20;
+}
+
 /** Converte um instante do relógio do áudio (s) para o relógio do performance.now (ms). */
 export function audioTimeToPerf(t: number): number {
   const ctx = audioContext();
