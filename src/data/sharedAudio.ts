@@ -3,10 +3,11 @@ import { Capacitor } from '@capacitor/core';
 /**
  * "Compartilhar → Claves" no Android (ex.: um áudio do Telegram ou do WhatsApp).
  * O plugin copia o arquivo para o cache do app; aqui ele vira um File para a tela
- * de transcrição. No navegador não faz nada.
+ * de transcrição. No navegador não faz nada. Num .apk antigo (atualizado só pelo
+ * "Atualizar agora") a peça nativa não existe: também não faz nada, sem erro.
  */
 export function onSharedAudio(cb: (file: File) => void): () => void {
-  if (!Capacitor.isNativePlatform()) return () => undefined;
+  if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable('CapacitorShareTarget')) return () => undefined;
   let handle: { remove: () => Promise<void> } | null = null;
   let stopped = false;
   void import('@capgo/capacitor-share-target').then(async ({ CapacitorShareTarget }) => {
@@ -24,6 +25,8 @@ export function onSharedAudio(cb: (file: File) => void): () => void {
     });
     if (stopped) void h.remove();
     else handle = h;
+  }).catch(() => {
+    /* .apk sem a peça de compartilhar: segue sem ela */
   });
   return () => {
     stopped = true;

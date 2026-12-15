@@ -19,6 +19,12 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.11.1 — 15/12/2026
+
+- A 1.11.0 chega pelo **"Atualizar agora"**, sem baixar o .apk: a transcrição funciona
+  escolhendo o arquivo de áudio no Claves. O **Compartilhar → Claves** (Telegram/WhatsApp)
+  só aparece em quem instalar o .apk novo; sem ele, o app segue normal, sem erro.
+
 ## 1.11.0 — 15/12/2026
 
 - **Transcrever áudio** (Minhas partituras → 🎙 Transcrever áudio): mande uma gravação
@@ -27,7 +33,7 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
   Usa o MuScriptor num serviço seu no Modal (grátis até US$ 30/mês de uso; passo a passo
   em transcricao/LEIA-ME.md). Acordes viram a nota mais aguda (a melodia).
 - **Compartilhar → Claves** no Android: um áudio do Telegram/WhatsApp abre direto na
-  transcrição. Por isso esta versão pede o **.apk novo uma vez**.
+  transcrição. Precisa do .apk novo (opcional; ver 1.11.1).
 - Tablatura também na pré-visualização de tabs e MusicXML importados e na tela Praticar
   de Minhas partituras.
 
