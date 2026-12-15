@@ -789,3 +789,4 @@ fieldset { border-radius: 16px; }
 .shelf-actions { justify-content: center; margin-top: 14px; }
 .play-head, .play-controls { justify-content: center; }
 .play-controls input[type='range'] { vertical-align: middle; }
+.rep-toggle { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 12px; }

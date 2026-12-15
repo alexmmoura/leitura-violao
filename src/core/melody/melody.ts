@@ -52,6 +52,19 @@ export interface MelodyEvent {
   readonly tie: boolean;
   /** Continuação de ligadura: não é ataque, não redesenha acidente. */
   readonly tiedFromPrev: boolean;
+  /**
+   * Demais notas do acorde (abaixo da principal), só nas partituras do aluno.
+   * Os exercícios ignoram; a tela de tocar (Meu repertório) desenha o acorde inteiro.
+   */
+  readonly extra?: readonly ChordExtra[];
+}
+
+export interface ChordExtra {
+  readonly pitch: SpelledPitch;
+  readonly sounding: SoundingMidi;
+  /** Corda e casa na tablatura (null = não cabe no braço junto com as outras). */
+  readonly loc: FretLocation | null;
+  readonly accidental: Alter | null;
 }
 
 /** Fórmula de compasso efetiva de uma configuração. */

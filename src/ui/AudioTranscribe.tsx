@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Instrument } from '../core/instrument/instrument';
-import { isGuitarPart, midiPartToScore, parseMidi, type MidiFile } from '../core/score/midi';
-import { newScoreId, scoreNoteCount, type ScoreDef } from '../core/score/score';
-import { meterLabel } from '../core/rhythm/rhythm';
-import { keyLabel } from '../core/theory/keySignature';
+import { parseMidi, type MidiFile } from '../core/score/midi';
+import type { ScoreDef } from '../core/score/score';
 import type { Settings } from '../data/settings';
 import {
   loadTranscriptionConfig,
@@ -14,8 +12,7 @@ import {
   type ModelSize,
   type TranscriptionConfig,
 } from '../data/transcription';
-import MelodyStaff from './MelodyStaff';
-import { playMelody, usePreview } from './scorePreview';
+import PartsReview from './PartsReview';
 
 /**
  * Transcrição de áudio: o arquivo vai para o serviço do usuário (MuScriptor no Modal),
@@ -51,9 +48,7 @@ export default function AudioTranscribe({
   const [instruments, setInstruments] = useState<InstrumentChoice>('todos');
   const [waiting, setWaiting] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ midi: MidiFile; bpm: number | null } | null>(null);
-  const [partId, setPartId] = useState<string | null>(null);
-  const [title, setTitle] = useState('');
+  const [result, setResult] = useState<{ midi: MidiFile; bpm: number | null; key: number } | null>(null);
   const abort = useRef<AbortController | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -64,9 +59,6 @@ export default function AudioTranscribe({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialFile]);
-  useEffect(() => {
-    if (file) setTitle(file.name.replace(/\.[^.]+$/, '') || 'Transcrição');
-  }, [file]);
   useEffect(() => () => abort.current?.abort(), []);
 
   const run = async () => {
@@ -81,9 +73,7 @@ export default function AudioTranscribe({
       const midi = parseMidi(r.midi);
       const playable = midi.parts.filter((p) => !p.drums);
       if (!playable.length) throw new Error('Não encontrei notas para tocar nessa gravação.');
-      const guitar = playable.filter(isGuitarPart).sort((a, b) => b.notes.length - a.notes.length)[0];
-      setResult({ midi, bpm: r.bpm });
-      setPartId((guitar ?? playable[0]!).id);
+      setResult({ midi, bpm: r.bpm, key: Date.now() });
     } catch (e) {
       if (!ac.signal.aborted) setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -92,17 +82,6 @@ export default function AudioTranscribe({
     }
   };
 
-  const part = result?.midi.parts.find((p) => p.id === partId) ?? null;
-  const built = useMemo(() => {
-    if (!result || !part) return { draft: null as ScoreDef | null, error: null as string | null };
-    try {
-      const s = midiPartToScore(result.midi, part, inst, title);
-      return { draft: { id: 'rascunho', title: s.title, fifths: s.fifths, meter: s.meter, measures: s.measures, source: 'audio', createdAt: Date.now(), warnings: s.warnings } as ScoreDef, error: null };
-    } catch (e) {
-      return { draft: null, error: e instanceof Error ? e.message : String(e) };
-    }
-  }, [result, part, inst, title]);
-  const { melody, error: buildError } = usePreview(built.draft, inst);
 
   if (editCfg) return <ServiceConfig initial={cfg} onDone={(c) => { setCfg(c); setEditCfg(!c); }} onCancel={cfg ? () => setEditCfg(false) : onCancel} />;
 
@@ -153,46 +132,8 @@ export default function AudioTranscribe({
       </div>
       {error && <p className="warn">{error}</p>}
 
-      {result && (
-        <>
-          <div className="config-grid">
-            <fieldset>
-              <legend>Instrumento</legend>
-              <select value={partId ?? ''} onChange={(e) => setPartId(e.target.value)} aria-label="Parte">
-                {result.midi.parts.filter((p) => !p.drums).map((p) => (
-                  <option key={p.id} value={p.id}>{p.name} · {p.notes.length} notas</option>
-                ))}
-              </select>
-            </fieldset>
-            <fieldset>
-              <legend>Música</legend>
-              <input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Título" />
-              {built.draft && (
-                <span className="small muted">
-                  {meterLabel(built.draft.meter)} · {keyLabel(built.draft.fifths)} · {built.draft.measures.length} compassos · {scoreNoteCount(built.draft)} notas
-                  {result.bpm ? ` · ≈ ${Math.round(result.bpm)} bpm` : ''}
-                </span>
-              )}
-            </fieldset>
-          </div>
-          {built.draft?.warnings?.length ? (
-            <ul className="small muted">
-              {built.draft.warnings.map((w) => (
-                <li key={w}>{w}</li>
-              ))}
-            </ul>
-          ) : null}
-          {(built.error || buildError) && <p className="warn">{built.error ?? buildError}</p>}
-          {melody && <MelodyStaff melody={melody} showTab label="Partitura e tablatura transcritas" />}
-          <div className="actions">
-            <button type="button" className="btn-primary" disabled={!melody || !built.draft} onClick={() => built.draft && onSave({ ...built.draft, id: newScoreId(), title: title.trim() || 'Transcrição', createdAt: Date.now() })}>
-              Salvar em Minhas partituras
-            </button>
-            <button type="button" disabled={!melody} onClick={() => melody && playMelody(melody, result.bpm ?? 80, settings.aRef)}>
-              🔊 Ouvir
-            </button>
-          </div>
-        </>
+      {result && file && (
+        <PartsReview key={result.key} file={result.midi} bpm={result.bpm} source="audio" initialTitle={file.name.replace(/\.[^.]+$/, '') || 'Transcrição'} inst={inst} settings={settings} onSave={onSave} />
       )}
     </div>
   );

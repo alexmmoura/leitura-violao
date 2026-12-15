@@ -1,6 +1,6 @@
 import { locationsFor, soundingAt, type FretLocation, type Instrument } from '../instrument/instrument';
 import { WHOLE_NECK } from '../instrument/position';
-import type { Melody, MelodyConfig, MelodyEvent } from '../melody/melody';
+import type { ChordExtra, Melody, MelodyConfig, MelodyEvent } from '../melody/melody';
 import { resolveFingering } from '../melody/fingering';
 import { beatsPer, measureSize, type Meter } from '../rhythm/rhythm';
 import { accidentalsToDraw } from '../theory/accidentals';
@@ -25,9 +25,20 @@ export interface ScoreNote {
   readonly spelled?: SpelledPitch;
   /** Corda e casa indicadas (tablatura ou braço virtual). */
   readonly loc?: FretLocation;
+  /**
+   * Outras notas do acorde, abaixo de `written` (Guitar Pro, MIDI, transcrição).
+   * Os exercícios leem só a nota principal (a melodia); a aba Meu repertório mostra tudo.
+   */
+  readonly chord?: readonly ChordTone[];
 }
 
-export type ScoreSource = 'musicxml' | 'tab' | 'editor' | 'audio';
+export interface ChordTone {
+  /** Altura ESCRITA (MIDI). */
+  readonly written: number;
+  readonly loc?: FretLocation;
+}
+
+export type ScoreSource = 'musicxml' | 'tab' | 'editor' | 'audio' | 'guitarpro' | 'midi';
 
 export interface ScoreDef {
   readonly id: string;
@@ -120,9 +131,52 @@ export function buildScoreMelody(score: ScoreDef, inst: Instrument): Melody {
   // digitação: a da tablatura/braço quando houver; senão, a melhor sugerida no braço inteiro
   const given = attackNotes.map((n) => n.loc);
   const fingering = given.every((l) => !!l)
-    ? (resolveFingering(sounding, inst, { allow: (l) => given.some((g) => g!.string === l.string && g!.fret === l.fret) }) ?? resolveFingering(sounding, inst))
+    ? (resolveFingering(sounding, inst, { fixed: given }) ??
+      resolveFingering(sounding, inst, { allow: (l) => given.some((g) => g!.string === l.string && g!.fret === l.fret) }) ??
+      resolveFingering(sounding, inst))
     : resolveFingering(sounding, inst);
   if (!fingering) throw new ScoreError('Não foi possível sugerir uma digitação para estas notas.');
+
+  /**
+   * Notas de acorde de um compasso (por índice em `flat`): grafia, acidentes (contando
+   * a melodia e o acorde juntos, na ordem) e lugar na tablatura (corda livre mais perto
+   * da casa da melodia).
+   */
+  const chordExtrasFor = (measure: readonly ScoreNote[], start: number): Map<number, ChordExtra[]> => {
+    const out = new Map<number, ChordExtra[]>();
+    if (!measure.some((e) => e.chord?.length)) return out;
+    const seq: { letter: SpelledPitch['letter']; octave: number; alter: SpelledPitch['alter']; tiedFrom?: boolean }[] = [];
+    const slots: { idx: number; pitch: SpelledPitch; tone: ChordTone; cont: boolean }[] = [];
+    measure.forEach((e, j) => {
+      if (e.rest) return;
+      const idx = start + j;
+      const cont = !isAttack[idx];
+      const main = e.spelled ?? preferredSpelling(e.written!, score.fifths);
+      seq.push({ ...main, tiedFrom: cont });
+      for (const tone of e.chord ?? []) {
+        const p = preferredSpelling(tone.written, score.fifths);
+        seq.push({ ...p, tiedFrom: cont });
+        slots.push({ idx, pitch: p, tone, cont });
+      }
+    });
+    const acc = accidentalsToDraw(seq, score.fifths);
+    // posição de cada acidente das notas de acorde dentro de seq
+    let si = 0;
+    let slot = 0;
+    measure.forEach((e) => {
+      if (e.rest) return;
+      si++;
+      for (let c = 0; c < (e.chord?.length ?? 0); c++) {
+        const s = slots[slot++]!;
+        const snd = writtenToSounding(asWritten(spelledToMidi(s.pitch)), inst.transposition) as SoundingMidi;
+        const list = out.get(s.idx) ?? [];
+        list.push({ pitch: s.pitch, sounding: snd, loc: null, accidental: acc[si]! });
+        out.set(s.idx, list);
+        si++;
+      }
+    });
+    return out;
+  };
 
   const events: MelodyEvent[] = [];
   let k = -1;
@@ -139,6 +193,7 @@ export function buildScoreMelody(score: ScoreDef, inst: Instrument): Melody {
         return { ...spelled[kk]!, tiedFrom: !x.attack };
       });
     const acc = accidentalsToDraw(notesHere, score.fifths);
+    const extrasHere = chordExtrasFor(measure, start);
     let j = 0;
     for (const e of measure) {
       const attack = isAttack[flatIdx]!;
@@ -148,7 +203,8 @@ export function buildScoreMelody(score: ScoreDef, inst: Instrument): Melody {
         if (attack) k++;
         const next = flat[flatIdx + 1];
         const tie = !!e.tie && !!next && !next.rest && next.written === e.written;
-        events.push({ units: e.units, rest: false, pitch: spelled[k]!, sounding: sounding[k]! as SoundingMidi, measure: mi, onsetUnits: onset, accidental: acc[j]!, noteIndex: k, tie, tiedFromPrev: !attack });
+        const extra = extrasHere.get(flatIdx);
+        events.push({ units: e.units, rest: false, pitch: spelled[k]!, sounding: sounding[k]! as SoundingMidi, measure: mi, onsetUnits: onset, accidental: acc[j]!, noteIndex: k, tie, tiedFromPrev: !attack, ...(extra ? { extra } : {}) });
         j++;
       }
       onset += e.units;
@@ -167,6 +223,27 @@ export function buildScoreMelody(score: ScoreDef, inst: Instrument): Melody {
     maxLeap: 7,
     chromatic: true,
   };
+  // tablatura do acorde: a corda/casa do arquivo quando der; senão a corda livre mais perto da melodia
+  const flatAll = measures.flat();
+  events.forEach((ev, i) => {
+    if (!ev.extra || ev.noteIndex < 0) return;
+    const mainLoc = fingering.notes[ev.noteIndex]?.loc;
+    const used = new Set<number>(mainLoc ? [mainLoc.string] : []);
+    const tones = flatAll[i]!.chord ?? [];
+    const placed = ev.extra.map((x, c) => {
+      const given = tones[c]?.loc;
+      const ok = given && soundingAt(given, inst) === x.sounding && !used.has(given.string) ? given : null;
+      const loc =
+        ok ??
+        locationsFor(x.sounding, inst)
+          .filter((l) => !used.has(l.string))
+          .sort((a, b) => Math.abs(a.fret - (mainLoc?.fret ?? 0)) - Math.abs(b.fret - (mainLoc?.fret ?? 0)))[0] ??
+        null;
+      if (loc) used.add(loc.string);
+      return { ...x, loc };
+    });
+    (events[i] as { extra?: readonly ChordExtra[] }).extra = placed;
+  });
   return { seed: 0, config, events, fingering, materialKey: `obra:${score.id}` };
 }
 

@@ -150,14 +150,21 @@ function PlayView({ score, inst, settings, onBack }: { score: ScoreDef; inst: In
     stop();
     const unitSec = 60 / (bpm * (isCompound(score.meter) ? 1.5 : 1)) / 4;
     const ev: PlayEvent[] = [];
+    let chordFrom = 0;
     for (const e of m.events) {
       if (e.rest || e.sounding === null) continue;
-      if (e.tiedFromPrev && ev.length) {
-        const last = ev[ev.length - 1]!;
-        ev[ev.length - 1] = { ...last, dur: last.dur + e.units * unitSec };
+      if (e.tiedFromPrev) {
+        // ligadura: as notas que começaram antes continuam soando
+        for (let j = chordFrom; j < ev.length; j++) ev[j] = { ...ev[j]!, dur: ev[j]!.dur + e.units * unitSec };
         continue;
       }
-      ev.push({ midi: e.sounding, at: e.onsetUnits * unitSec, dur: e.units * unitSec });
+      const at = e.onsetUnits * unitSec;
+      const dur = e.units * unitSec;
+      // acorde: um leve arpejo de baixo para cima, como na mão
+      const extra = [...(e.extra ?? [])].reverse();
+      chordFrom = ev.length;
+      extra.forEach((x, k) => ev.push({ midi: x.sounding, at: at + k * 0.012, dur }));
+      ev.push({ midi: e.sounding, at: at + extra.length * 0.012, dur });
     }
     void playEvents(ev, settings.aRef).then(() => {
       const t0 = performance.now();
@@ -208,8 +215,8 @@ function PlayView({ score, inst, settings, onBack }: { score: ScoreDef; inst: In
               <input type="range" min={40} max={160} step={4} value={bpm} onChange={(e) => setBpm(Number(e.target.value))} aria-label="Andamento ao ouvir" />
             </label>
           </div>
-          <MelodyStaff melody={melody} label={score.title} fit showTab marks={marks} />
-          <p className="muted small">A tela fica acesa enquanto a música está aberta. "Ouvir" toca a melodia e marca a nota da vez.</p>
+          <MelodyStaff melody={melody} label={score.title} fit showTab showChords marks={marks} />
+          <p className="muted small">A tela fica acesa enquanto a música está aberta. "Ouvir" toca a música (com os acordes) e marca a nota da vez.</p>
         </>
       )}
     </section>

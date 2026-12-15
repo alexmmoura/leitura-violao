@@ -28,6 +28,8 @@ export interface FingeringResult {
 export interface FingeringOptions {
   /** Restringe os locais candidatos (ex.: cordas, casas, posição fixa). */
   readonly allow?: (loc: FretLocation) => boolean;
+  /** Corda/casa obrigatória de cada nota (ex.: a da tablatura original); vazio = livre. */
+  readonly fixed?: readonly (FretLocation | undefined)[];
   /** Posições de mão permitidas (ex.: só a V). */
   readonly allowPosition?: (p: number) => boolean;
   readonly preferOpen?: boolean;
@@ -83,7 +85,12 @@ function transitionCost(a: State, b: State): number {
 
 export function resolveFingering(notes: readonly SoundingMidi[], inst: Instrument, opts: FingeringOptions = {}): FingeringResult | null {
   if (notes.length === 0) return { notes: [], cost: 0, shifts: 0, positions: [] };
-  const layers = notes.map((s) => locationsFor(s, inst).filter((l) => opts.allow?.(l) ?? true).flatMap((l) => statesFor(l, inst, opts)));
+  const layers = notes.map((s, i) => {
+    const fx = opts.fixed?.[i];
+    return locationsFor(s, inst)
+      .filter((l) => (opts.allow?.(l) ?? true) && (!fx || (fx.string === l.string && fx.fret === l.fret)))
+      .flatMap((l) => statesFor(l, inst, opts));
+  });
   if (layers.some((l) => l.length === 0)) return null;
 
   let cost = layers[0]!.map((s) => stateCost(s, opts));

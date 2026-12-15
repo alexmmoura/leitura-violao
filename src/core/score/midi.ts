@@ -1,7 +1,7 @@
-import type { Instrument } from '../instrument/instrument';
+import type { FretLocation, Instrument } from '../instrument/instrument';
 import type { Meter } from '../rhythm/rhythm';
 import type { ImportedScore } from './musicxml';
-import { ScoreError, splitIntoMeasures, type ScoreNote } from './score';
+import { ScoreError, splitIntoMeasures, type ChordTone, type ScoreNote } from './score';
 
 /**
  * Leitura de arquivos MIDI (Standard MIDI File, formatos 0 e 1) — usada na
@@ -16,6 +16,8 @@ export interface MidiNote {
   readonly dur: number;
   /** Altura SOANTE (MIDI). */
   readonly pitch: number;
+  /** Corda e casa (arquivos de tablatura, ex.: Guitar Pro). */
+  readonly loc?: FretLocation;
 }
 
 export interface MidiPart {
@@ -235,9 +237,10 @@ function meterOf(ts: MidiFile['timeSig'], warnings: string[]): Meter {
 }
 
 /**
- * Converte uma parte do MIDI numa partitura de uma voz (a do Claves):
- * semicolcheia como menor figura, acordes reduzidos à nota mais aguda (a melodia),
- * notas fora da extensão do violão levadas para a oitava mais próxima.
+ * Converte uma parte do MIDI numa partitura do Claves: semicolcheia como menor figura;
+ * a nota mais aguda de cada ataque é a melodia (a que os exercícios leem) e as outras
+ * ficam guardadas como acorde (a aba Meu repertório mostra o acorde inteiro);
+ * notas fora da extensão do violão vão para a oitava mais próxima.
  */
 export function midiPartToScore(file: MidiFile, part: MidiPart, inst: Instrument, title: string): ImportedScore {
   if (part.drums) throw new ScoreError('A bateria não tem notas para ler no violão.');
@@ -246,19 +249,23 @@ export function midiPartToScore(file: MidiFile, part: MidiPart, inst: Instrument
   const unit = file.ppq / 4; // ticks por semicolcheia
   const barUnits = meter.den === 4 ? meter.num * 4 : meter.num * 2;
 
-  // quantiza e reduz acordes (mesmo início) à nota mais aguda
-  const byOnset = new Map<number, MidiNote & { u: number; du: number }>();
+  // quantiza; notas que começam juntas formam um acorde (a mais aguda é a melodia)
+  type Q = MidiNote & { u: number; du: number; rest: MidiNote[] };
+  const byOnset = new Map<number, Q>();
   let chords = 0;
   for (const n of part.notes) {
     const u = Math.round(n.tick / unit);
     const du = Math.max(1, Math.round(n.dur / unit));
     const prev = byOnset.get(u);
-    if (prev) {
-      chords++;
-      if (n.pitch > prev.pitch) byOnset.set(u, { ...n, u, du });
-    } else byOnset.set(u, { ...n, u, du });
+    if (!prev) byOnset.set(u, { ...n, u, du, rest: [] });
+    else if (n.pitch === prev.pitch || prev.rest.some((r) => r.pitch === n.pitch)) continue;
+    else if (n.pitch > prev.pitch) {
+      const { u: _u, du: _du, rest, ...old } = prev;
+      byOnset.set(u, { ...n, u, du, rest: [old, ...rest] });
+    } else prev.rest.push(n);
   }
   const seq = [...byOnset.values()].sort((a, b) => a.u - b.u);
+  chords = seq.filter((n) => n.rest.length).length;
   if (!seq.length) throw new ScoreError('Essa parte não tem notas.');
 
   // começa no compasso da primeira nota
@@ -273,19 +280,28 @@ export function midiPartToScore(file: MidiFile, part: MidiPart, inst: Instrument
     if (start > cursor) notes.push({ units: start - cursor, rest: true, written: null });
     const nextStart = i + 1 < seq.length ? seq[i + 1]!.u - origin : Infinity;
     const units = Math.max(1, Math.min(n.du, nextStart - start));
-    let w = n.pitch + 12; // violão: escreve-se uma oitava acima do som
-    if (w < lo || w > hi) {
-      moved++;
+    const fold = (p: number) => {
+      let w = p + 12; // violão: escreve-se uma oitava acima do som
+      if (w >= lo && w <= hi) return { w, kept: true };
       while (w < lo) w += 12;
       while (w > hi) w -= 12;
+      return { w, kept: false };
+    };
+    const main = fold(n.pitch);
+    if (!main.kept) moved++;
+    const chord: ChordTone[] = [];
+    for (const r of [...n.rest].sort((a, b) => b.pitch - a.pitch)) {
+      const t = fold(r.pitch);
+      if (t.w === main.w || chord.some((c) => c.written === t.w)) continue;
+      chord.push(t.kept && r.loc ? { written: t.w, loc: r.loc } : { written: t.w });
     }
-    notes.push({ units, rest: false, written: w });
+    notes.push({ units, rest: false, written: main.w, ...(main.kept && n.loc ? { loc: n.loc } : {}), ...(chord.length ? { chord } : {}) });
     cursor = start + units;
   });
   const tail = cursor % barUnits;
   if (tail) notes.push({ units: barUnits - tail, rest: true, written: null });
 
-  if (chords) warnings.push(`${chords} nota(s) de acorde removida(s): ficou a nota mais aguda de cada acorde (a melodia).`);
+  if (chords) warnings.push(`${chords} acorde(s): nos exercícios vale a nota mais aguda (a melodia); em Meu repertório a tablatura mostra o acorde inteiro.`);
   if (moved) warnings.push(`${moved} nota(s) fora da extensão do violão foram mudadas de oitava.`);
   const fifths = estimateFifths(part.notes);
   return { title, fifths, meter, measures: splitIntoMeasures(notes, meter), warnings };

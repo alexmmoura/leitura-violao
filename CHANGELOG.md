@@ -19,6 +19,19 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.13.0 — 15/12/2026
+
+- **Abrir Guitar Pro ou MIDI** (Minhas partituras → 🎼): arquivos .gp, .gp5, .gpx, .gp4,
+  .gp3 (os dos sites de tablatura) e .mid. Escolha a faixa (violão base, solo…) e a
+  tablatura sai nas mesmas cordas e casas do arquivo. Tudo no aparelho, sem internet.
+- **Acordes inteiros em Meu repertório:** a pauta e a tablatura da tela de tocar mostram
+  todas as notas do acorde, e "Ouvir" toca o acorde. Nos exercícios continua valendo a
+  nota mais aguda (a melodia). Vale também para a transcrição de áudio.
+- **"Ao salvar, já guardar em ♫ Meu repertório"**: caixinha em todas as formas de criar
+  ou importar (lembra a última escolha).
+- A leitura dos arquivos Guitar Pro usa o alphaTab (código aberto, licença MPL-2.0).
+- Tablatura colada: as notas ficam exatamente nas cordas e casas escritas.
+
 ## 1.12.0 — 15/12/2026
 
 - Aba nova **♫ Repertório** (Meu repertório), na barra de baixo: as músicas guardadas

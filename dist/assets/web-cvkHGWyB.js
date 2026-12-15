@@ -1,1 +1,0 @@
-import{_ as e}from"./index-CXWL8gEd.js";var t=class extends e{async getPluginVersion(){return{version:`web`}}};export{t as CapacitorShareTargetWeb};

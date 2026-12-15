@@ -21,6 +21,8 @@ interface Props {
   showFingering?: boolean;
   /** Tablatura (6 linhas, número da casa) embaixo da pauta, com a digitação de referência. */
   showTab?: boolean;
+  /** Desenha os acordes inteiros (pauta e tablatura), não só a melodia — tela de tocar. */
+  showChords?: boolean;
   label?: string;
   /** Ajusta os compassos por linha à largura disponível, para a pauta ficar GRANDE (telas de prática). */
   fit?: boolean;
@@ -52,7 +54,7 @@ const TAB_H = 100;
 /** Linhas visíveis na janela de acompanhamento: até 2, ocupando no máximo metade da altura da tela. */
 const followLines = (linePx: number) => Math.max(1, Math.min(2, Math.floor((window.innerHeight * 0.5) / linePx)));
 
-export default function MelodyStaff({ melody, marks, showFingering = false, showTab = false, label, fit = false, onNoteClick, selected = null, follow = false, onTall }: Props) {
+export default function MelodyStaff({ melody, marks, showFingering = false, showTab = false, showChords = false, label, fit = false, onNoteClick, selected = null, follow = false, onTall }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [perLine, setPerLine] = useState(PER_LINE);
@@ -180,6 +182,7 @@ export default function MelodyStaff({ melody, marks, showFingering = false, show
         // agrupamento das barras de colcheia: por tempo (semínima) nos simples; por 3 colcheias nos compostos e no 3/8
         const groups = isCompound(meter) || (meter.num === 3 && meter.den === 8) ? [new Fraction(3, 8)] : undefined;
         const drawn: { sn: StaveNote; line: number }[] = [];
+        const mainIndex: number[] = [];
         noteEls.current = [];
         lineOf.current = [];
         layout.current = { width, lines, lineH };
@@ -210,8 +213,12 @@ export default function MelodyStaff({ melody, marks, showFingering = false, show
 
           const notes = m.map(({ e, i }) => {
             const f = figureFor(e.units);
+            // acorde: notas de baixo para cima; a melodia (a mais aguda) é a última
+            const extra = showChords && !e.rest && e.extra ? [...e.extra].reverse() : [];
+            const mainIdx = extra.length;
+            mainIndex[i] = mainIdx;
             const sn = new StaveNote({
-              keys: [e.rest || !e.pitch ? 'b/4' : toVexKey(e.pitch)],
+              keys: e.rest || !e.pitch ? ['b/4'] : [...extra.map((x) => toVexKey(x.pitch)), toVexKey(e.pitch)],
               duration: `${f.vex}${e.rest ? 'r' : ''}`,
               dots: f.dotted ? 1 : 0,
               clef: 'treble',
@@ -220,11 +227,14 @@ export default function MelodyStaff({ melody, marks, showFingering = false, show
             // linhas suplementares mais grossas e um pouco mais compridas, para dar para contar
             sn.renderOptions.strokePx = 5;
             sn.setLedgerLineStyle({ strokeStyle: 'currentColor', lineWidth: 1.6 });
-            if (!e.rest && e.accidental !== null) sn.addModifier(new Accidental(vexAccidental(e.accidental)), 0);
+            if (!e.rest && e.accidental !== null) sn.addModifier(new Accidental(vexAccidental(e.accidental)), mainIdx);
+            extra.forEach((x, xi) => {
+              if (x.accidental !== null) sn.addModifier(new Accidental(vexAccidental(x.accidental)), xi);
+            });
             if (f.dotted) Dot.buildAndAttach([sn], { all: true });
             if (showFingering && !e.rest && e.noteIndex >= 0 && !e.tiedFromPrev) {
               const fn = melody.fingering.notes[e.noteIndex];
-              if (fn) sn.addModifier(new Annotation(fn.finger === 0 ? '0' : String(fn.finger)).setVerticalJustification(AnnotationVerticalJustify.BOTTOM), 0);
+              if (fn) sn.addModifier(new Annotation(fn.finger === 0 ? '0' : String(fn.finger)).setVerticalJustification(AnnotationVerticalJustify.BOTTOM), mainIdx);
             }
             drawn.push({ sn, line });
             return { sn, i };
@@ -245,7 +255,8 @@ export default function MelodyStaff({ melody, marks, showFingering = false, show
                 const f = figureFor(e.units);
                 const fn = !e.rest && e.noteIndex >= 0 && !e.tiedFromPrev ? melody.fingering.notes[e.noteIndex] : undefined;
                 const dur = `${f.vex}${f.dotted ? 'd' : ''}`;
-                return fn ? new TabNote({ positions: [{ str: fn.loc.string, fret: fn.loc.fret }], duration: dur }) : new GhostNote(dur);
+                const chordPos = showChords && fn && e.extra ? e.extra.flatMap((x) => (x.loc ? [{ str: x.loc.string, fret: x.loc.fret }] : [])) : [];
+                return fn ? new TabNote({ positions: [{ str: fn.loc.string, fret: fn.loc.fret }, ...chordPos], duration: dur }) : new GhostNote(dur);
               }),
             );
           }
@@ -274,10 +285,10 @@ export default function MelodyStaff({ melody, marks, showFingering = false, show
           const a = drawn[i]!;
           const b = drawn[i + 1]!;
           if (a.line === b.line) {
-            new StaveTie({ firstNote: a.sn, lastNote: b.sn, firstIndexes: [0], lastIndexes: [0] }).setContext(ctx).draw();
+            new StaveTie({ firstNote: a.sn, lastNote: b.sn, firstIndexes: [mainIndex[i] ?? 0], lastIndexes: [mainIndex[i + 1] ?? 0] }).setContext(ctx).draw();
           } else {
-            new StaveTie({ firstNote: a.sn, lastNote: null, firstIndexes: [0], lastIndexes: [0] }).setContext(ctx).draw();
-            new StaveTie({ firstNote: null, lastNote: b.sn, firstIndexes: [0], lastIndexes: [0] }).setContext(ctx).draw();
+            new StaveTie({ firstNote: a.sn, lastNote: null, firstIndexes: [mainIndex[i] ?? 0], lastIndexes: [mainIndex[i] ?? 0] }).setContext(ctx).draw();
+            new StaveTie({ firstNote: null, lastNote: b.sn, firstIndexes: [mainIndex[i + 1] ?? 0], lastIndexes: [mainIndex[i + 1] ?? 0] }).setContext(ctx).draw();
           }
         });
 
@@ -310,7 +321,7 @@ export default function MelodyStaff({ melody, marks, showFingering = false, show
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [melody, showFingering, showTab, label, perLine, fit]);
+  }, [melody, showFingering, showTab, showChords, label, perLine, fit]);
 
   return (
     <div className="melody-staff">
