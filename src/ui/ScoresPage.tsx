@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { audioContext } from '../audio/metronome';
-import { playEvents, stopPlayback, type PlayEvent } from '../audio/player';
+import { stopPlayback } from '../audio/player';
 import { locationLabel } from '../core/exercise/explain';
 import { makeGuitar, type Instrument } from '../core/instrument/instrument';
-import type { Melody } from '../core/melody/melody';
-import { buildScoreMelody, newScoreId, noteAt, scoreNoteCount, ScoreError, splitIntoMeasures, type ScoreDef, type ScoreNote, type ScoreSource } from '../core/score/score';
+import { newScoreId, noteAt, scoreNoteCount, ScoreError, splitIntoMeasures, type ScoreDef, type ScoreNote, type ScoreSource } from '../core/score/score';
 import { parseTab } from '../core/score/tab';
 import { isCompound, meterLabel, METERS, parseMeter, type Meter } from '../core/rhythm/rhythm';
 import { keyLabel } from '../core/theory/keySignature';
@@ -12,6 +11,8 @@ import { pitchName } from '../core/theory/pitch';
 import { preferredSpelling } from '../core/theory/spelling';
 import { db, type ReadingSummary } from '../data/db';
 import { readScoreFile } from '../data/scoreFiles';
+import AudioTranscribe from './AudioTranscribe';
+import { playMelody, usePreview } from './scorePreview';
 import type { Settings } from '../data/settings';
 import Fretboard from './Fretboard';
 import MelodyStaff from './MelodyStaff';
@@ -25,9 +26,9 @@ import ReadingSession from './ReadingSession';
  *  3. importar MusicXML (.musicxml/.xml/.mxl) exportado do MuseScore, Guitar Pro etc.
  * Depois, praticar com os mesmos modos da Leitura (estático, contínuo, violão, solfejo).
  */
-type View = { kind: 'list' } | { kind: 'editor'; edit?: ScoreDef } | { kind: 'tab' } | { kind: 'file' } | { kind: 'practice'; score: ScoreDef };
+type View = { kind: 'list' } | { kind: 'editor'; edit?: ScoreDef } | { kind: 'tab' } | { kind: 'file' } | { kind: 'audio' } | { kind: 'practice'; score: ScoreDef };
 
-const SOURCE_LABEL: Record<ScoreSource, string> = { editor: 'criada no braço', tab: 'tablatura', musicxml: 'MusicXML' };
+const SOURCE_LABEL: Record<ScoreSource, string> = { editor: 'criada no braço', tab: 'tablatura', musicxml: 'MusicXML', audio: 'transcrição de áudio' };
 const KEYS = Array.from({ length: 15 }, (_, i) => i - 7);
 
 function useScores() {
@@ -42,34 +43,6 @@ function useScores() {
   };
   useEffect(reload, []);
   return { list, reload };
-}
-
-/** Pré-visualização da pauta, com a mensagem de erro se não der para montar. */
-function usePreview(score: ScoreDef | null, inst: Instrument): { melody: Melody | null; error: string | null } {
-  return useMemo(() => {
-    if (!score || !score.measures.some((m) => m.some((n) => !n.rest))) return { melody: null, error: null };
-    try {
-      return { melody: buildScoreMelody(score, inst), error: null };
-    } catch (e) {
-      return { melody: null, error: e instanceof Error ? e.message : String(e) };
-    }
-  }, [score, inst]);
-}
-
-/** Toca a melodia (alturas soantes) num andamento dado. */
-function playMelody(m: Melody, bpm: number, aRef: number) {
-  const unitSec = 60 / bpm / 4;
-  const ev: PlayEvent[] = [];
-  for (const e of m.events) {
-    if (e.rest || e.sounding === null) continue;
-    if (e.tiedFromPrev && ev.length) {
-      const last = ev[ev.length - 1]!;
-      ev[ev.length - 1] = { ...last, dur: last.dur + e.units * unitSec };
-      continue;
-    }
-    ev.push({ midi: e.sounding, at: e.onsetUnits * unitSec, dur: e.units * unitSec });
-  }
-  void playEvents(ev, aRef);
 }
 
 function MeterKeySelects({ fifths, meter, setFifths, setMeter }: { fifths: number; meter: Meter; setFifths: (f: number) => void; setMeter: (m: Meter) => void }) {
@@ -93,9 +66,12 @@ function MeterKeySelects({ fifths, meter, setFifths, setMeter }: { fifths: numbe
   );
 }
 
-export default function ScoresPage({ settings }: { settings: Settings }) {
+export default function ScoresPage({ settings, sharedAudio = null, onSharedAudioUsed }: { settings: Settings; sharedAudio?: File | null; onSharedAudioUsed?: () => void }) {
   const inst = useMemo(() => makeGuitar({ frets: settings.frets }), [settings.frets]);
-  const [view, setView] = useState<View>({ kind: 'list' });
+  const [view, setView] = useState<View>(sharedAudio ? { kind: 'audio' } : { kind: 'list' });
+  useEffect(() => {
+    if (sharedAudio) setView({ kind: 'audio' });
+  }, [sharedAudio]);
   const { list, reload } = useScores();
 
   const save = async (s: ScoreDef) => {
@@ -124,6 +100,10 @@ export default function ScoresPage({ settings }: { settings: Settings }) {
             <button type="button" className="card" onClick={() => setView({ kind: 'tab' })}>
               <strong>🎸 Colar tablatura</strong>
               <span className="muted">Cole uma tab em texto (de sites de cifras). O app transforma em partitura.</span>
+            </button>
+            <button type="button" className="card card-main" onClick={() => setView({ kind: 'audio' })}>
+              <strong>🎙 Transcrever áudio</strong>
+              <span className="muted">Mande uma gravação (mp3, m4a, ogg do Telegram…): volta a partitura e a tablatura do violão.</span>
             </button>
             <button type="button" className="card" onClick={() => setView({ kind: 'file' })}>
               <strong>📄 Importar arquivo MusicXML</strong>
@@ -188,6 +168,16 @@ export default function ScoresPage({ settings }: { settings: Settings }) {
 
       {view.kind === 'editor' && <Editor inst={inst} settings={settings} edit={view.edit} onSave={save} onCancel={() => setView({ kind: 'list' })} />}
       {view.kind === 'tab' && <TabImport inst={inst} settings={settings} onSave={save} onCancel={() => setView({ kind: 'list' })} />}
+      {view.kind === 'audio' && (
+        <AudioTranscribe
+          inst={inst}
+          settings={settings}
+          initialFile={sharedAudio}
+          onFileTaken={onSharedAudioUsed}
+          onSave={(s) => void save(s)}
+          onCancel={() => setView({ kind: 'list' })}
+        />
+      )}
       {view.kind === 'file' && <FileImport inst={inst} settings={settings} onSave={save} onCancel={() => setView({ kind: 'list' })} />}
       {view.kind === 'practice' && <Practice score={view.score} inst={inst} settings={settings} onBack={() => setView({ kind: 'list' })} />}
     </section>
@@ -373,7 +363,7 @@ function TabImport({ inst, settings, onSave, onCancel }: { inst: Instrument; set
           ))}
         </ul>
       )}
-      {melody && <MelodyStaff melody={melody} showFingering label="Pré-visualização" />}
+      {melody && <MelodyStaff melody={melody} showTab label="Pré-visualização" />}
       <div className="actions">
         <button type="button" className="btn-primary" disabled={!melody || !draft} onClick={() => draft && onSave({ ...draft, id: newScoreId(), title: title.trim() || 'Tablatura', createdAt: Date.now() })}>
           Salvar
@@ -453,7 +443,7 @@ function FileImport({ inst, settings, onSave, onCancel }: { inst: Instrument; se
             </ul>
           ) : null}
           {buildError && <p className="warn">{buildError}</p>}
-          {melody && <MelodyStaff melody={melody} showFingering label="Pré-visualização" />}
+          {melody && <MelodyStaff melody={melody} showTab label="Pré-visualização" />}
           <div className="actions">
             <button type="button" className="btn-primary" disabled={!melody} onClick={() => onSave({ ...draft, id: newScoreId(), title: draft.title.trim() || 'Partitura', createdAt: Date.now() })}>
               Salvar
@@ -547,7 +537,7 @@ function Practice({ score, inst, settings, onBack }: { score: ScoreDef; inst: In
               continueLabel="Tocar de novo"
             />
           ) : (
-            <MelodyStaff melody={melody} label={score.title} fit />
+            <MelodyStaff melody={melody} label={score.title} fit showTab />
           )}
         </>
       )}

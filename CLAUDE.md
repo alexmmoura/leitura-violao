@@ -30,6 +30,12 @@ vivo. Só existe no desenvolvimento; não vai para o site.
 - **Mudou algo nativo** (plugin novo, permissão, `android/`, `capacitor.config.ts`)?
   Suba `clavesMinApk` no `package.json` para essa versão e lance a etiqueta: aí o app
   oferece baixar o .apk novo em vez de atualizar só as telas.
+- **Transcrição de áudio** (Minhas partituras → Transcrever áudio): o app manda o áudio
+  para `transcricao/servico.py` (MuScriptor, no Modal do usuário, placa T4) e recebe um MIDI
+  por instrumento; `src/core/score/midi.ts` vira partitura de uma voz + tablatura. Publicado
+  pelo workflow `transcricao.yml` (secrets `MODAL_TOKEN_ID`/`MODAL_TOKEN_SECRET`). Endereço e
+  chave do serviço ficam só no aparelho (localStorage, fora do backup). Contas: `transcricao/LEIA-ME.md`.
+  Sem link do YouTube (regras do YouTube e bloqueios): só arquivo ou "Compartilhar → Claves".
 - Só enviar (`git push`) ou criar etiqueta com o OK do usuário.
 - `claves-v2.ico` nunca entra em commit (está no `.gitignore`).
 - A chave que assina o APK NÃO fica no repositório (secrets do GitHub); nunca pedir nem

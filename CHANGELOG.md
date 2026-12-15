@@ -19,6 +19,18 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.11.0 — 15/12/2026
+
+- **Transcrever áudio** (Minhas partituras → 🎙 Transcrever áudio): mande uma gravação
+  (mp3, m4a, ogg do Telegram…) e volta a partitura com **tablatura** de cada instrumento.
+  Escolha o violão/guitarra, ouça e salve; depois pratique como qualquer partitura.
+  Usa o MuScriptor num serviço seu no Modal (grátis até US$ 30/mês de uso; passo a passo
+  em transcricao/LEIA-ME.md). Acordes viram a nota mais aguda (a melodia).
+- **Compartilhar → Claves** no Android: um áudio do Telegram/WhatsApp abre direto na
+  transcrição. Por isso esta versão pede o **.apk novo uma vez**.
+- Tablatura também na pré-visualização de tabs e MusicXML importados e na tela Praticar
+  de Minhas partituras.
+
 ## 1.10.1 — 15/12/2026
 
 - **Microfone não pula mais perguntas sozinho:** depois de acertar uma nota, a corda que

@@ -1,0 +1,31 @@
+# Publica o serviço de transcrição (transcricao/servico.py) no Modal.
+# Roda sozinho quando esse arquivo muda em main, ou à mão em Actions → "Publicar transcrição".
+# Precisa dos secrets do repositório MODAL_TOKEN_ID e MODAL_TOKEN_SECRET (ver transcricao/LEIA-ME.md).
+name: Publicar transcrição
+
+on:
+  push:
+    branches: [main]
+    paths: ['transcricao/servico.py', '.github/workflows/transcricao.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar o Modal
+        run: pip install modal
+      - name: Publicar
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          if [ -z "$MODAL_TOKEN_ID" ]; then echo "::warning::Faltam os secrets MODAL_TOKEN_ID e MODAL_TOKEN_SECRET (ver transcricao/LEIA-ME.md). Nada publicado."; exit 0; fi
+          modal deploy transcricao/servico.py

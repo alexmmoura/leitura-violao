@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import VexFlow, { Accidental, Annotation, AnnotationVerticalJustify, Barline, Beam, Dot, Formatter, Fraction, Renderer, Stave, StaveNote, StaveTie, Voice } from 'vexflow/bravura';
+import VexFlow, { Accidental, Annotation, AnnotationVerticalJustify, Barline, Beam, Dot, Formatter, Fraction, GhostNote, Renderer, Stave, StaveNote, StaveTie, TabNote, TabStave, Voice } from 'vexflow/bravura';
 import { melodyMeter, type Melody } from '../core/melody/melody';
 import { figureFor, isCompound, measureSize, meterLabel } from '../core/rhythm/rhythm';
 import { vexKeySpec } from '../core/theory/keySignature';
@@ -19,6 +19,8 @@ interface Props {
   marks?: ReadonlyMap<number, EventMark>;
   /** Dedos sugeridos sob as notas. */
   showFingering?: boolean;
+  /** Tablatura (6 linhas, número da casa) embaixo da pauta, com a digitação de referência. */
+  showTab?: boolean;
   label?: string;
   /** Ajusta os compassos por linha à largura disponível, para a pauta ficar GRANDE (telas de prática). */
   fit?: boolean;
@@ -45,10 +47,12 @@ const MEASURE_W_FIT = 180;
 const FIT_SCALE = 1.5;
 /** Altura de cada linha de pauta no desenho (unidades). */
 const LINE_H = 150;
+/** Altura extra de cada linha quando a tablatura vem junto. */
+const TAB_H = 100;
 /** Linhas visíveis na janela de acompanhamento: até 2, ocupando no máximo metade da altura da tela. */
 const followLines = (linePx: number) => Math.max(1, Math.min(2, Math.floor((window.innerHeight * 0.5) / linePx)));
 
-export default function MelodyStaff({ melody, marks, showFingering = false, label, fit = false, onNoteClick, selected = null, follow = false, onTall }: Props) {
+export default function MelodyStaff({ melody, marks, showFingering = false, showTab = false, label, fit = false, onNoteClick, selected = null, follow = false, onTall }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [perLine, setPerLine] = useState(PER_LINE);
@@ -77,13 +81,13 @@ export default function MelodyStaff({ melody, marks, showFingering = false, labe
   tallRef.current = onTall;
   /** Linha (0, 1, …) de cada evento e medidas do último desenho. */
   const lineOf = useRef<number[]>([]);
-  const layout = useRef<{ width: number; lines: number } | null>(null);
+  const layout = useRef<{ width: number; lines: number; lineH: number } | null>(null);
   /** Pixels de tela de uma linha de pauta (depende da largura em que o svg foi desenhado). */
   const linePx = () => {
     const svg = host.current?.querySelector('svg');
     const L = layout.current;
     if (!svg || !L) return null;
-    return (LINE_H * svg.getBoundingClientRect().width) / L.width;
+    return (L.lineH * svg.getBoundingClientRect().width) / L.width;
   };
   /** Liga/desliga a janela de acompanhamento e rola até a linha da nota da vez. */
   const applyFollow = (currentIdx: number | null, smooth = true) => {
@@ -101,7 +105,7 @@ export default function MelodyStaff({ melody, marks, showFingering = false, labe
     const cs = getComputedStyle(el);
     const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
     el.classList.add('is-follow');
-    el.style.maxHeight = `${Math.round(vis * px + (10 * px) / LINE_H + pad)}px`;
+    el.style.maxHeight = `${Math.round(vis * px + (10 * px) / L.lineH + pad)}px`;
     if (currentIdx !== null) el.scrollTo({ top: (lineOf.current[currentIdx] ?? 0) * px, behavior: smooth ? 'smooth' : 'auto' });
   };
   const applyMarks = () => {
@@ -164,7 +168,7 @@ export default function MelodyStaff({ melody, marks, showFingering = false, labe
           const lineW = Array.from({ length: Math.min(PER_LINE, c.measures - (mi - col)) }, (_, k) => widthOf(mi - col + k)).reduce((a, b) => a + b, 0);
           width = Math.max(width, first + lineW + 20);
         }
-        const lineH = LINE_H;
+        const lineH = LINE_H + (showTab ? TAB_H : 0);
         const height = lines * lineH + 10;
         const renderer = new Renderer(el, Renderer.Backends.SVG);
         renderer.resize(width, height);
@@ -178,7 +182,7 @@ export default function MelodyStaff({ melody, marks, showFingering = false, labe
         const drawn: { sn: StaveNote; line: number }[] = [];
         noteEls.current = [];
         lineOf.current = [];
-        layout.current = { width, lines };
+        layout.current = { width, lines, lineH };
 
         measures.forEach((m, mi) => {
           const line = Math.floor(mi / PER_LINE);
@@ -196,6 +200,13 @@ export default function MelodyStaff({ melody, marks, showFingering = false, labe
           }
           if (mi === c.measures - 1) stave.setEndBarType(Barline.type.END);
           stave.setContext(ctx).draw();
+          let tabStave: TabStave | null = null;
+          if (showTab) {
+            tabStave = new TabStave(x, 10 + line * lineH + 95, w);
+            if (isFirst) tabStave.addTabGlyph();
+            if (mi === c.measures - 1) tabStave.setEndBarType(Barline.type.END);
+            tabStave.setContext(ctx).draw();
+          }
 
           const notes = m.map(({ e, i }) => {
             const f = figureFor(e.units);
@@ -226,8 +237,26 @@ export default function MelodyStaff({ melody, marks, showFingering = false, labe
             notes.map((n) => n.sn),
             { beamRests: false, ...(groups ? { groups } : {}) },
           );
-          new Formatter().joinVoices([voice]).format([voice], w - (stave.getNoteStartX() - stave.getX()) - 20);
+          let tabVoice: Voice | null = null;
+          if (tabStave) {
+            tabVoice = new Voice({ numBeats: units / unitsPerBeatValue, beatValue: meter.den });
+            tabVoice.addTickables(
+              m.map(({ e }) => {
+                const f = figureFor(e.units);
+                const fn = !e.rest && e.noteIndex >= 0 && !e.tiedFromPrev ? melody.fingering.notes[e.noteIndex] : undefined;
+                const dur = `${f.vex}${f.dotted ? 'd' : ''}`;
+                return fn ? new TabNote({ positions: [{ str: fn.loc.string, fret: fn.loc.fret }], duration: dur }) : new GhostNote(dur);
+              }),
+            );
+          }
+          const startX = Math.max(stave.getNoteStartX(), tabStave?.getNoteStartX() ?? 0);
+          stave.setNoteStartX(startX);
+          tabStave?.setNoteStartX(startX);
+          const fmt = new Formatter().joinVoices([voice]);
+          if (tabVoice) fmt.joinVoices([tabVoice]);
+          fmt.format(tabVoice ? [voice, tabVoice] : [voice], w - (startX - stave.getX()) - 20);
           voice.draw(ctx, stave);
+          if (tabVoice && tabStave) tabVoice.draw(ctx, tabStave);
           for (const b of beams) b.setContext(ctx).draw();
           for (const { sn, i } of notes) {
             const g = sn.getSVGElement() ?? null;
@@ -281,7 +310,7 @@ export default function MelodyStaff({ melody, marks, showFingering = false, labe
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [melody, showFingering, label, perLine, fit]);
+  }, [melody, showFingering, showTab, label, perLine, fit]);
 
   return (
     <div className="melody-staff">

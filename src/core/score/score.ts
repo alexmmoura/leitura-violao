@@ -27,7 +27,7 @@ export interface ScoreNote {
   readonly loc?: FretLocation;
 }
 
-export type ScoreSource = 'musicxml' | 'tab' | 'editor';
+export type ScoreSource = 'musicxml' | 'tab' | 'editor' | 'audio';
 
 export interface ScoreDef {
   readonly id: string;

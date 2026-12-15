@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { mic, useMicStatus } from '../audio/microphone';
 import { requestPersistence } from '../data/db';
+import { onSharedAudio } from '../data/sharedAudio';
 import MicPage from './MicPage';
 import type { ModuleKey } from '../core/learning/kinds';
 import { useSettings } from '../data/settings';
@@ -157,6 +158,17 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onShow);
   }, []);
 
+  // áudio compartilhado de outro app (Android): abre a transcrição em Minhas partituras
+  const [sharedAudio, setSharedAudio] = useState<File | null>(null);
+  useEffect(
+    () =>
+      onSharedAudio((file) => {
+        setSharedAudio(file);
+        setPage('scores');
+      }),
+    [],
+  );
+
   // §15.9: o microfone desliga ao sair da tela em que foi ligado
   useEffect(() => () => mic.stop(), [page]);
 
@@ -231,7 +243,7 @@ export default function App() {
         {page === 'tools' && <ToolsPage settings={settings} />}
         {page === 'theory' && <TheoryPage />}
         {page === 'guide' && <GuidePage go={navigate} settings={settings} />}
-        {page === 'scores' && <ScoresPage settings={settings} />}
+        {page === 'scores' && <ScoresPage settings={settings} sharedAudio={sharedAudio} onSharedAudioUsed={() => setSharedAudio(null)} />}
         {page === 'mic' && <MicPage settings={settings} update={update} />}
         {page === 'training' && <MyTrainingPage settings={settings} onReview={goReview} />}
         {page === 'flashcards' && <PracticePage settings={settings} />}
