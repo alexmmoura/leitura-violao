@@ -76,9 +76,30 @@ export function chordPitchClasses(c: Chord): Map<number, ChordRole> {
   return new Map(chordTones(c).map((t) => [t.pc, t.role]));
 }
 
-/** Cifra, ex.: "C7M", "F♯m7♭5", "B♭°7" (ou com nomes latinos: "Dó7M"). */
-export function chordSymbol(c: Chord, naming: Naming = 'english'): string {
-  return `${letterName(c.root.letter, naming)}${alterSymbol(c.root.alter)}${SUFFIX[c.quality]}`;
+/**
+ * Cifra, sempre com letras, como no Brasil: "C7M", "F♯m7♭5", "B♭°7". Com nomes
+ * latinos colados ficaria "Sim" (Si menor), "Mim", "Lám" — confuso; o nome por
+ * extenso fica em chordName / chordShortName.
+ */
+export function chordSymbol(c: Chord, _naming: Naming = 'english'): string {
+  return `${c.root.letter}${alterSymbol(c.root.alter)}${SUFFIX[c.quality]}`;
+}
+
+const SHORT_LABEL: Readonly<Record<ChordQuality, string>> = {
+  maj: 'maior',
+  min: 'menor',
+  dim: 'diminuto',
+  aug: 'aumentado',
+  maj7: 'maior 7M',
+  dom7: 'com 7',
+  min7: 'menor 7',
+  m7b5: 'meio-diminuto',
+  dim7: 'diminuto 7',
+};
+
+/** Nome curto por extenso: "Si menor", "Sol com 7", "Fá♯ meio-diminuto". */
+export function chordShortName(c: Chord, naming: Naming = 'latin'): string {
+  return `${letterName(c.root.letter, naming)}${alterSymbol(c.root.alter)} ${SHORT_LABEL[c.quality]}`;
 }
 
 export function chordName(c: Chord, naming: Naming = 'latin'): string {

@@ -19,6 +19,12 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.14.1 — 16/12/2026
+
+- Cifras sempre com letras (Bm, Am, Em), como no Brasil. Com os nomes latinos colados
+  apareciam coisas como "Sim" (Si menor), "Mim" e "Lám". No campo harmônico cada opção
+  mostra também o nome por extenso ("Si menor").
+
 ## 1.14.0 — 16/12/2026
 
 - **Campo harmônico**, exercício novo (Acordes e harmonia → Campo harmônico, e na

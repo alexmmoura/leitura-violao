@@ -23,7 +23,7 @@ import {
   type FieldQuestion,
 } from '../core/harmony/field';
 import { soundingAt, type FretLocation, type Instrument } from '../core/instrument/instrument';
-import { chordSymbol, chordTones, type Chord } from '../core/theory/chords';
+import { chordShortName, chordSymbol, chordTones, type Chord } from '../core/theory/chords';
 import { alterSymbol, letterName, type Naming, type SpelledPitch } from '../core/theory/pitch';
 import { db, localDay } from '../data/db';
 import type { Settings } from '../data/settings';
@@ -35,7 +35,9 @@ import Fretboard, { type Mark } from './Fretboard';
  * O passo sobe sozinho com 8 acertos em 10 respostas daquele tom.
  */
 const noteLabel = (p: SpelledPitch, naming: Naming) => `${letterName(p.letter, naming)}${alterSymbol(p.alter)}`;
-const sym = (c: Chord, naming: Naming) => chordSymbol(c, naming);
+const sym = (c: Chord, _naming?: Naming) => chordSymbol(c);
+/** Cifra com o nome por extenso: "Bm (Si menor)". */
+const symFull = (c: Chord, naming: Naming) => `${chordSymbol(c)} (${chordShortName(c, naming === 'english' ? 'english' : 'latin')})`;
 
 function logField(kcId: string, correct: boolean, choice: string) {
   const now = Date.now();
@@ -189,7 +191,7 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
   if (q.type === 'degree>chord')
     prompt = <>Em <strong>{key}</strong>, qual acorde é o grau <strong>{roman}</strong>?</>;
   else if (q.type === 'chord>degree')
-    prompt = <>Em <strong>{key}</strong>, o acorde <strong>{sym(target, naming)}</strong> é qual grau?</>;
+    prompt = <>Em <strong>{key}</strong>, o acorde <strong>{symFull(target, naming)}</strong> é qual grau?</>;
   else if (q.type === 'tab>chord')
     prompt = <>Esta tablatura é um acorde do campo de <strong>{key}</strong>. Qual?</>;
   else prompt = <>Em <strong>{key}</strong>, toque no braço a <strong>fundamental</strong> do grau <strong>{roman}</strong>.</>;
@@ -236,7 +238,10 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
             const cls = answered ? (s === chordSymbol(target) ? 'is-right' : choice === s ? 'is-wrong' : '') : '';
             return (
               <button key={s} type="button" className={cls} disabled={answered} onClick={() => answer(s, null)}>
-                {sym(c, naming)}
+                <span className="chord-opt">
+                  <strong>{sym(c)}</strong>
+                  <span className="chord-opt-name">{chordShortName(c, naming === 'english' ? 'english' : 'latin')}</span>
+                </span>
               </button>
             );
           })}
@@ -280,7 +285,7 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
             <span />
           </p>
           <p className="field-explain">
-            Em {key}, o grau <strong>{q.target.label}</strong> é <strong>{sym(target, naming)}</strong> — função de{' '}
+            Em {key}, o grau <strong>{q.target.label}</strong> é <strong>{symFull(target, naming)}</strong> — função de{' '}
             {FUNCTION_LABEL[FUNCTION_OF[step.key.mode][q.target.degree]!]}.
             {q.type === 'find-root' && <> A fundamental é <strong>{noteLabel(target.root, naming)}</strong>; no braço estão marcadas as casas dela até a 12ª.</>}
           </p>

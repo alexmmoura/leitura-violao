@@ -24,7 +24,7 @@ describe('acordes (§6.7)', () => {
     expect(chordSymbol({ root: C, quality: 'maj7' })).toBe('C7M');
     expect(chordSymbol({ root: sp('F', 1, 3), quality: 'm7b5' })).toBe('F♯m7♭5');
     expect(chordSymbol({ root: sp('B', -1, 3), quality: 'dim7' })).toBe('B♭°7');
-    expect(chordSymbol({ root: sp('A', 0, 3), quality: 'min' }, 'latin')).toBe('Lám');
+    expect(chordSymbol({ root: sp('A', 0, 3), quality: 'min' }, 'latin')).toBe('Am'); // cifra sempre com letras ("Lám" confundia)
   });
   it('empilhamento fechado por inversão', () => {
     expect(names(closeVoicingPitches({ root: C, quality: 'maj7' }, 0, 4))).toEqual(['C4', 'E4', 'G4', 'B4']);
