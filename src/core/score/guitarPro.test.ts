@@ -63,3 +63,15 @@ describe('Guitar Pro', () => {
     await expect(parseGuitarPro(new TextEncoder().encode('não é um arquivo'))).rejects.toThrow(/Guitar Pro/);
   });
 });
+
+describe('página salva', () => {
+  it('reconhece .mht e html pelo nome ou pelo conteúdo', async () => {
+    const { isSavedWebPage } = await import('./savedPage');
+    const enc = (t: string) => new TextEncoder().encode(t);
+    expect(isSavedWebPage('Wicked Game.mht', enc('qualquer'))).toBe(true);
+    expect(isSavedWebPage('x.bin', enc('From: <Saved by Blink>\r\nSnapshot-Content-Location: https://'))).toBe(true);
+    expect(isSavedWebPage('x', enc('MIME-Version: 1.0\r\nContent-Type: multipart/related;'))).toBe(true);
+    expect(isSavedWebPage('x', enc('  <!DOCTYPE html><html>'))).toBe(true);
+    expect(isSavedWebPage('musica.gp5', enc('FICHIER GUITAR PRO v5.00'))).toBe(false);
+  });
+});

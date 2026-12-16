@@ -7,6 +7,7 @@ import {
   availableActivities,
   buildDailyPlan,
   DAILY_DURATIONS,
+  FREE_PRACTICE,
   freshDailyState,
   loadDailyState,
   progressionOn,
@@ -17,6 +18,7 @@ import {
   type PlannedActivity,
 } from '../core/daily/plan';
 import { randomSeed } from '../core/exercise/rng';
+import { FIELD_PATH, fieldLevel, stepLabel } from '../core/harmony/field';
 import { makeGuitar, type Instrument } from '../core/instrument/instrument';
 import { KIND_INFO, MODULE_LABEL, type ModuleKey } from '../core/learning/kinds';
 import { dueByModule } from '../core/learning/reviews';
@@ -31,6 +33,7 @@ import { useLearningData, type LearningData } from '../data/learning';
 import type { Settings } from '../data/settings';
 import ChordsPage from './ChordsPage';
 import EarPage from './EarPage';
+import HarmonicField from './HarmonicField';
 import IntervalsPage from './IntervalsPage';
 import MyTrainingPage from './MyTrainingPage';
 import ReadingPage from './ReadingPage';
@@ -49,11 +52,13 @@ import RhythmPage, { Execution } from './RhythmPage';
  */
 const STORE = 'claves-hoje';
 
-function readState(day: string, minutes: number): DailyState {
+const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
+
+function readState(day: string, minutes: number, off: readonly ActivityId[]): DailyState {
   try {
-    return loadDailyState(localStorage.getItem(STORE), day, minutes);
+    return loadDailyState(localStorage.getItem(STORE), day, minutes, off);
   } catch {
-    return freshDailyState(day, minutes);
+    return freshDailyState(day, minutes, off);
   }
 }
 function writeState(s: DailyState) {
@@ -64,8 +69,8 @@ function writeState(s: DailyState) {
   }
 }
 
-function useDailyState(defaultMinutes: number): [DailyState, (f: (s: DailyState) => DailyState) => void] {
-  const [state, setState] = useState(() => readState(localDay(), defaultMinutes));
+function useDailyState(defaultMinutes: number, off: readonly ActivityId[]): [DailyState, (f: (s: DailyState) => DailyState) => void] {
+  const [state, setState] = useState(() => readState(localDay(), defaultMinutes, off));
   // se o padrão mudar e o plano de hoje não foi editado, acompanha
   useEffect(() => {
     setState((s) => (s.edited || s.minutes === defaultMinutes ? s : { ...s, minutes: defaultMinutes }));
@@ -73,12 +78,12 @@ function useDailyState(defaultMinutes: number): [DailyState, (f: (s: DailyState)
   // grava na hora (não no próximo render): a tela seguinte lê o estado ao abrir
   const update = useCallback(
     (f: (s: DailyState) => DailyState) => {
-      const cur = readState(localDay(), defaultMinutes);
+      const cur = readState(localDay(), defaultMinutes, off);
       const n = f(cur);
       writeState(n);
       setState(n);
     },
-    [defaultMinutes],
+    [defaultMinutes, off],
   );
   return [state, update];
 }
@@ -88,6 +93,7 @@ interface Context {
   ladderLevel: number;
   ladderAttempts: LadderAttempt[];
   repLevel: Level;
+  fieldLevel: number;
   reviewIds: Map<ModuleKey, string[]>;
   week: { streak: number; questions: number; accuracy: number | null };
 }
@@ -114,6 +120,7 @@ function buildContext(data: LearningData, settings: Settings): Context {
     ladderLevel: ladderState(ladderAttempts).level,
     ladderAttempts,
     repLevel: autoLevel(pieceStates(model, now)),
+    fieldLevel: fieldLevel(attempts.filter((a) => a.kcId.startsWith('campo:')).map((a) => ({ kcId: a.kcId, correct: a.correct }))),
     reviewIds: new Map(due.map(([m, items]) => [m, items.map((i) => i.kcId)])),
     week: {
       streak: studyStreak(new Set(attempts.map((a) => a.day)), localDay()),
@@ -138,6 +145,14 @@ function detail(a: PlannedActivity, c: Context, s: DailyState): string {
       return `${a.units} ${a.units === 1 ? 'lição' : 'lições'} a partir da ${i.nextRhythmLesson}`;
     case 'repertoire':
       return `${a.units} ${a.units === 1 ? 'obra' : 'obras'} · nível ${s.repertoireLevel ?? c.repLevel}`;
+    case 'field':
+      return `${a.units} perguntas · ${stepLabel(FIELD_PATH[c.fieldLevel]!, 'latin')}`;
+    case 'intervals':
+      return 'prática livre: nomear e achar intervalos';
+    case 'chords':
+      return 'prática livre: construir e identificar acordes';
+    case 'ear':
+      return 'prática livre: graus, intervalos e acordes de ouvido';
   }
 }
 
@@ -145,7 +160,7 @@ function detail(a: PlannedActivity, c: Context, s: DailyState): string {
 
 export function TodayCard({ settings, update, onStart }: { settings: Settings; update: (p: Partial<Settings>) => void; onStart: () => void }) {
   const { data } = useLearningData(settings.retention);
-  const [state, setState] = useDailyState(settings.dailyMinutes);
+  const [state, setState] = useDailyState(settings.dailyMinutes, settings.dailyOff);
   const [editing, setEditing] = useState(false);
   const ctx = useMemo(() => (data ? buildContext(data, settings) : null), [data, settings]);
 
@@ -227,8 +242,14 @@ export function TodayCard({ settings, update, onStart }: { settings: Settings; u
                 <label key={id} className={avail.has(id) ? '' : 'muted'}>
                   <input type="checkbox" checked={!state.disabled.includes(id)} disabled={!avail.has(id)} onChange={() => toggle(id)} /> {ACTIVITY_LABEL[id]}
                   {!avail.has(id) && <span className="small"> — nada para hoje</span>}
+                  {FREE_PRACTICE.has(id) && <span className="small muted"> — prática livre</span>}
                 </label>
               ))}
+              {!sameSet(state.disabled, settings.dailyOff) && (
+                <button type="button" className="btn-ghost small" onClick={() => update({ dailyOff: [...state.disabled] })}>
+                  Usar estas atividades como padrão
+                </button>
+              )}
             </fieldset>
 
             <fieldset>
@@ -265,7 +286,7 @@ export function TodayCard({ settings, update, onStart }: { settings: Settings; u
             </fieldset>
 
             <div className="actions">
-              <button type="button" className="btn-ghost" onClick={() => setState((s) => ({ ...freshDailyState(s.day, settings.dailyMinutes), done: s.done }))}>
+              <button type="button" className="btn-ghost" onClick={() => setState((s) => ({ ...freshDailyState(s.day, settings.dailyMinutes, settings.dailyOff), done: s.done }))}>
                 Voltar ao plano automático
               </button>
             </div>
@@ -287,7 +308,7 @@ export function TodayCard({ settings, update, onStart }: { settings: Settings; u
 export default function TodayPage({ settings, onExit }: { settings: Settings; onExit: () => void }) {
   const inst = useMemo(() => makeGuitar({ frets: settings.frets }), [settings.frets]);
   const { data, reload } = useLearningData(settings.retention);
-  const [state, setState] = useDailyState(settings.dailyMinutes);
+  const [state, setState] = useDailyState(settings.dailyMinutes, settings.dailyOff);
   // o plano é congelado ao começar (as revisões feitas não mudam a ordem no meio)
   const [snap, setSnap] = useState<{ ctx: Context; plan: PlannedActivity[] } | null>(null);
   const [changes, setChanges] = useState<string[]>([]);
@@ -347,6 +368,8 @@ export default function TodayPage({ settings, onExit }: { settings: Settings; on
       </ol>
 
       {current.id === 'notes' && <MyTrainingPage key="notes" settings={settings} autoStartMinutes={current.minutes} onFinished={() => finish('notes')} />}
+      {current.id === 'field' && <HarmonicField key="field" inst={inst} settings={settings} units={current.units} onDone={() => finish('field')} />}
+      {FREE_PRACTICE.has(current.id) && <FreeRun key={current.id} id={current.id} settings={settings} minutes={current.minutes} onDone={() => finish(current.id)} />}
       {current.id === 'reviews' && <ReviewsRun settings={settings} ids={ctx.reviewIds} onDone={() => finish('reviews')} />}
       {current.id === 'reading' && (
         <ReadingRun inst={inst} settings={settings} units={current.units} fixed={state.readingLevel} start={ctx.ladderAttempts} onDone={(note) => finish('reading', note)} />
@@ -356,6 +379,28 @@ export default function TodayPage({ settings, onExit }: { settings: Settings; on
         <RepertoireRun inst={inst} settings={settings} data={data} units={current.units} fixed={state.repertoireLevel as Level | undefined} onDone={() => finish('repertoire')} />
       )}
     </section>
+  );
+}
+
+/** Prática livre na tela do módulo, pelo tempo da etapa; termina em "Concluir etapa". */
+function FreeRun({ id, settings, minutes, onDone }: { id: ActivityId; settings: Settings; minutes: number; onDone: () => void }) {
+  const [start] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 5000);
+    return () => window.clearInterval(t);
+  }, []);
+  const left = Math.max(0, Math.ceil(minutes - (now - start) / 60_000));
+  return (
+    <>
+      <div className="free-run-bar">
+        <span className="muted small">{left > 0 ? `Pratique à vontade · faltam ~${left} min` : 'Tempo da etapa cumprido'}</span>
+        <button type="button" className={left > 0 ? '' : 'btn-primary'} onClick={onDone}>Concluir etapa ✓</button>
+      </div>
+      {id === 'intervals' && <IntervalsPage settings={settings} />}
+      {id === 'chords' && <ChordsPage settings={settings} />}
+      {id === 'ear' && <EarPage settings={settings} />}
+    </>
   );
 }
 

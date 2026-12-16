@@ -19,6 +19,20 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.14.0 — 16/12/2026
+
+- **Campo harmônico**, exercício novo (Acordes e harmonia → Campo harmônico, e na
+  Sessão de hoje): que acorde é cada grau, que grau é cada acorde, que acorde do campo
+  está na **tablatura** e onde está a **fundamental no braço**. Começa em Dó maior com
+  tríades e vai tom a tom (Sol, Fá, Ré…), depois os tons menores e as tétrades; passa
+  para o próximo tom com 8 acertos em 10. Depois de responder, mostra o campo inteiro
+  com as funções (tônica, subdominante, dominante), as notas do acorde e toca o acorde.
+- **Sessão de hoje com mais exercícios:** em "Editar" dá para ligar também Intervalos,
+  Acordes no braço e Treino de ouvido (prática livre pelo tempo da etapa, com
+  "Concluir etapa"), e guardar a escolha como padrão.
+- Abrir uma **página da internet salva** (.mht, .html — por exemplo do Songsterr) agora
+  explica que ela não é um arquivo de tablatura e como conseguir o Guitar Pro.
+
 ## 1.13.0 — 15/12/2026
 
 - **Abrir Guitar Pro ou MIDI** (Minhas partituras → 🎼): arquivos .gp, .gp5, .gpx, .gp4,

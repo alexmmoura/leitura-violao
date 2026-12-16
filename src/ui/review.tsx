@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DEGREE_LABEL } from '../core/harmony/ear';
+import { parseFieldKc, stepLabel } from '../core/harmony/field';
 import { VOICING_LABEL, type VoicingType } from '../core/harmony/voicing';
 import { KIND_INFO, kindOfKc } from '../core/learning/kinds';
 import { parseKcId, parsePositionKey } from '../core/learning/kc';
@@ -103,6 +104,10 @@ export function describeKc(id: string, naming: Naming = 'latin'): string {
       return `Identificar acorde ${QUALITY_LABEL[parts[1] as ChordQuality] ?? parts[1]}`;
     case 'voice-leading':
       return 'Condução de vozes II–V–I';
+    case 'harmonic-field': {
+      const st = parseFieldKc(id);
+      return st ? `Campo harmônico de ${stepLabel(st, naming)}` : 'Campo harmônico';
+    }
     case 'ear-degree':
       return `Ouvir o grau ${DEGREE_LABEL[Number(parts[1]) - 1] ?? parts[1]}`;
     case 'ear-interval': {

@@ -8,9 +8,17 @@ import type { ModuleKey } from '../learning/kinds';
  * têm nada a fazer hoje (sem revisões vencidas, todas as lições feitas) saem e o
  * tempo delas vai para as outras.
  */
-export type ActivityId = 'notes' | 'reviews' | 'reading' | 'repertoire' | 'rhythm';
+export type ActivityId = 'notes' | 'reviews' | 'reading' | 'repertoire' | 'rhythm' | 'field' | 'intervals' | 'chords' | 'ear';
 
-export const ACTIVITY_ORDER: readonly ActivityId[] = ['notes', 'reviews', 'reading', 'rhythm', 'repertoire'];
+export const ACTIVITY_ORDER: readonly ActivityId[] = ['notes', 'reviews', 'field', 'reading', 'rhythm', 'repertoire', 'intervals', 'chords', 'ear'];
+
+/**
+ * Atividades que começam DESLIGADAS (o usuário liga em "Editar" e pode guardar como
+ * padrão): prática livre do módulo, pelo tempo da etapa.
+ */
+export const DEFAULT_OFF: readonly ActivityId[] = ['intervals', 'chords', 'ear'];
+/** Atividades de prática livre: o tempo manda, e a etapa termina em "Concluir etapa". */
+export const FREE_PRACTICE: ReadonlySet<ActivityId> = new Set(['intervals', 'chords', 'ear']);
 
 export const ACTIVITY_LABEL: Readonly<Record<ActivityId, string>> = {
   notes: 'Notas no braço',
@@ -18,11 +26,15 @@ export const ACTIVITY_LABEL: Readonly<Record<ActivityId, string>> = {
   reading: 'Leitura de frases',
   rhythm: 'Leitura rítmica',
   repertoire: 'Obra clássica',
+  field: 'Campo harmônico',
+  intervals: 'Intervalos',
+  chords: 'Acordes no braço',
+  ear: 'Treino de ouvido',
 };
 
-const WEIGHT: Readonly<Record<ActivityId, number>> = { notes: 4, reviews: 2, reading: 2, rhythm: 1.5, repertoire: 2 };
+const WEIGHT: Readonly<Record<ActivityId, number>> = { notes: 4, reviews: 2, field: 1.5, reading: 2, rhythm: 1.5, repertoire: 2, intervals: 1.5, chords: 1.5, ear: 1.5 };
 /** Minutos estimados por unidade (frase, lição, obra, item de revisão). */
-const UNIT_MIN: Readonly<Record<Exclude<ActivityId, 'notes'>, number>> = { reviews: 0.5, reading: 2, rhythm: 2, repertoire: 4 };
+const UNIT_MIN: Readonly<Partial<Record<ActivityId, number>>> = { reviews: 0.5, field: 0.3, reading: 2, rhythm: 2, repertoire: 4 };
 
 export const DAILY_DURATIONS = [5, 10, 15, 20, 30, 45] as const;
 
@@ -40,19 +52,19 @@ export interface DailyInputs {
 export interface PlannedActivity {
   readonly id: ActivityId;
   readonly minutes: number;
-  /** Quantas frases/lições/obras/itens (para "notes", é o tempo que manda). */
+  /** Quantas frases/lições/obras/itens (em "notes" e na prática livre, é o tempo que manda). */
   readonly units: number;
 }
 
 /** Atividades que fazem sentido hoje (as demais ficam de fora mesmo se ligadas). */
 export function availableActivities(i: DailyInputs): Set<ActivityId> {
-  const s = new Set<ActivityId>(['notes', 'reading', 'repertoire']);
+  const s = new Set<ActivityId>(['notes', 'field', 'reading', 'repertoire', 'intervals', 'chords', 'ear']);
   if (i.otherDue.some((d) => d.count > 0)) s.add('reviews');
   if (i.nextRhythmLesson !== null) s.add('rhythm');
   return s;
 }
 
-export function buildDailyPlan(totalMinutes: number, inputs: DailyInputs, disabled: ReadonlySet<ActivityId> = new Set()): PlannedActivity[] {
+export function buildDailyPlan(totalMinutes: number, inputs: DailyInputs, disabled: ReadonlySet<ActivityId> = new Set(DEFAULT_OFF)): PlannedActivity[] {
   const avail = availableActivities(inputs);
   const on = ACTIVITY_ORDER.filter((id) => avail.has(id) && !disabled.has(id));
   if (on.length === 0) return [];
@@ -64,7 +76,7 @@ export function buildDailyPlan(totalMinutes: number, inputs: DailyInputs, disabl
   let pool = on;
   if (on.includes('reviews')) {
     const share = (totalMinutes * WEIGHT.reviews) / on.reduce((s, id) => s + WEIGHT[id], 0);
-    const need = Math.max(1, Math.ceil(reviewItems * UNIT_MIN.reviews));
+    const need = Math.max(1, Math.ceil(reviewItems * UNIT_MIN.reviews!));
     const m = Math.min(share, need);
     out.set('reviews', m);
     rest -= m;
@@ -75,7 +87,8 @@ export function buildDailyPlan(totalMinutes: number, inputs: DailyInputs, disabl
 
   return on.map((id) => {
     const minutes = Math.max(1, Math.round(out.get(id)!));
-    const units = id === 'notes' ? 0 : id === 'reviews' ? reviewItems : Math.max(1, Math.round(minutes / UNIT_MIN[id]));
+    const unit = UNIT_MIN[id];
+    const units = id === 'reviews' ? reviewItems : unit ? Math.max(1, Math.round(minutes / unit)) : 0;
     return { id, minutes, units };
   });
 }
@@ -92,19 +105,25 @@ export interface DailyState {
   readonly repertoireLevel?: number;
   readonly done: readonly ActivityId[];
   readonly edited: boolean;
+  /** Versão do formato (2 = com as atividades extras). */
+  readonly v?: 2;
 }
 
-export const freshDailyState = (day: string, minutes: number): DailyState => ({ day, minutes, disabled: [], done: [], edited: false });
+export const freshDailyState = (day: string, minutes: number, off: readonly ActivityId[] = DEFAULT_OFF): DailyState => ({ day, minutes, disabled: [...off], done: [], edited: false, v: 2 });
 
 /** Estado salvo, ou um novo se for de outro dia / inválido. */
-export function loadDailyState(raw: string | null, day: string, defaultMinutes: number): DailyState {
+export function loadDailyState(raw: string | null, day: string, defaultMinutes: number, off: readonly ActivityId[] = DEFAULT_OFF): DailyState {
   try {
     const s = raw ? (JSON.parse(raw) as DailyState) : null;
-    if (s && s.day === day && typeof s.minutes === 'number' && Array.isArray(s.done) && Array.isArray(s.disabled)) return s;
+    if (s && s.day === day && typeof s.minutes === 'number' && Array.isArray(s.done) && Array.isArray(s.disabled)) {
+      // plano salvo antes das atividades extras existirem: elas ficam desligadas
+      if (s.v !== 2) return { ...s, v: 2, disabled: [...new Set([...s.disabled, ...DEFAULT_OFF])] };
+      return s;
+    }
   } catch {
     /* estado corrompido: começa de novo */
   }
-  return freshDailyState(day, defaultMinutes);
+  return freshDailyState(day, defaultMinutes, off);
 }
 
 /** A progressão de dificuldade fica ligada quando o nível não foi fixado na edição. */

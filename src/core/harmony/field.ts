@@ -1,0 +1,273 @@
+import { soundingAt, type FretLocation, type Instrument } from '../instrument/instrument';
+import type { Rng } from '../exercise/rng';
+import { chordSymbol, chordTones, type Chord, type ChordQuality } from '../theory/chords';
+import { parseIntervalCode, transpose } from '../theory/intervals';
+import { alterSymbol, letterName, pitchClass, spelledToMidi, type Naming, type SpelledPitch } from '../theory/pitch';
+import { cagedShapes } from './caged';
+import { enumerateVoicings, evaluateVoicing } from './voicing';
+
+/**
+ * Campo harmônico — "que acorde mora em cada grau de cada tom".
+ * Junta três coisas no mesmo exercício: harmonia (graus e acordes), notas no braço
+ * (achar a fundamental) e leitura de tablatura (reconhecer o acorde desenhado).
+ *
+ * As notas são GRAFADAS (Fá♯ maior tem Mi♯, não Fá), por isso tudo parte de
+ * SpelledPitch + transposição por intervalo.
+ */
+export type FieldMode = 'major' | 'minor';
+export type FieldFamily = 3 | 4;
+
+export interface FieldKey {
+  readonly tonic: SpelledPitch;
+  readonly mode: FieldMode;
+}
+
+const STEPS: Readonly<Record<FieldMode, readonly string[]>> = {
+  major: ['P1', 'M2', 'M3', 'P4', 'P5', 'M6', 'M7'],
+  minor: ['P1', 'M2', 'm3', 'P4', 'P5', 'm6', 'm7'],
+};
+const QUALITIES: Readonly<Record<FieldMode, Readonly<Record<FieldFamily, readonly ChordQuality[]>>>> = {
+  major: { 3: ['maj', 'min', 'min', 'maj', 'maj', 'min', 'dim'], 4: ['maj7', 'min7', 'min7', 'maj7', 'dom7', 'min7', 'm7b5'] },
+  minor: { 3: ['min', 'dim', 'maj', 'min', 'min', 'maj', 'maj'], 4: ['min7', 'm7b5', 'maj7', 'min7', 'min7', 'maj7', 'dom7'] },
+};
+/** Algarismo romano de cada grau (o tom menor marca os graus abaixados). */
+export const DEGREE_ROMAN: Readonly<Record<FieldMode, readonly string[]>> = {
+  major: ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'],
+  minor: ['I', 'II', '♭III', 'IV', 'V', '♭VI', '♭VII'],
+};
+const DEGREE_SUFFIX: Readonly<Record<ChordQuality, string>> = {
+  maj: '',
+  min: 'm',
+  dim: '°',
+  aug: '+',
+  maj7: '7M',
+  dom7: '7',
+  min7: 'm7',
+  m7b5: 'm7(♭5)',
+  dim7: '°7',
+};
+export const FUNCTION_OF: Readonly<Record<FieldMode, readonly ('T' | 'S' | 'D')[]>> = {
+  major: ['T', 'S', 'T', 'S', 'D', 'T', 'D'],
+  minor: ['T', 'S', 'T', 'S', 'D', 'S', 'D'],
+};
+export const FUNCTION_LABEL = { T: 'tônica', S: 'subdominante', D: 'dominante' } as const;
+
+export interface FieldChord {
+  /** 0–6 (I a VII). */
+  readonly degree: number;
+  /** "IIm", "V7", "VIIm7(♭5)"… */
+  readonly label: string;
+  readonly chord: Chord;
+}
+
+export function fieldChords(key: FieldKey, family: FieldFamily): FieldChord[] {
+  return STEPS[key.mode].map((code, i) => {
+    const root = code === 'P1' ? key.tonic : transpose(key.tonic, parseIntervalCode(code)!, 'asc');
+    const quality = QUALITIES[key.mode][family][i]!;
+    return { degree: i, label: `${DEGREE_ROMAN[key.mode][i]}${DEGREE_SUFFIX[quality]}`, chord: { root, quality } };
+  });
+}
+
+export function keyName(key: FieldKey, naming: Naming = 'latin'): string {
+  const n = `${letterName(key.tonic.letter, naming)}${alterSymbol(key.tonic.alter)}`;
+  return `${n} ${key.mode === 'major' ? 'maior' : 'menor'}`;
+}
+
+/** Id curto do tom: "G", "B♭", "F♯m". */
+export function keyId(key: FieldKey): string {
+  return `${key.tonic.letter}${alterSymbol(key.tonic.alter)}${key.mode === 'minor' ? 'm' : ''}`;
+}
+
+// ---------------------------------------------------------------- caminho de estudo
+
+const sp = (letter: SpelledPitch['letter'], alter: SpelledPitch['alter'] = 0): SpelledPitch => ({ letter, alter, octave: 3 });
+const MAJOR_PATH: SpelledPitch[] = [sp('C'), sp('G'), sp('F'), sp('D'), sp('A'), sp('B', -1), sp('E'), sp('E', -1), sp('B'), sp('A', -1), sp('D', -1)];
+const MINOR_PATH: SpelledPitch[] = [sp('A'), sp('E'), sp('D'), sp('B'), sp('G'), sp('F', 1), sp('C'), sp('C', 1), sp('F')];
+
+export interface FieldStep {
+  readonly key: FieldKey;
+  readonly family: FieldFamily;
+}
+
+/**
+ * Ordem de estudo: tons maiores com tríades (dos mais simples aos com mais
+ * acidentes), menores com tríades, e depois os dois de novo com tétrades.
+ */
+export const FIELD_PATH: readonly FieldStep[] = [
+  ...MAJOR_PATH.map((tonic) => ({ key: { tonic, mode: 'major' as const }, family: 3 as const })),
+  ...MINOR_PATH.map((tonic) => ({ key: { tonic, mode: 'minor' as const }, family: 3 as const })),
+  ...MAJOR_PATH.map((tonic) => ({ key: { tonic, mode: 'major' as const }, family: 4 as const })),
+  ...MINOR_PATH.map((tonic) => ({ key: { tonic, mode: 'minor' as const }, family: 4 as const })),
+];
+
+/** Item de conhecimento do passo: "campo:G:3", "campo:F♯m:4". */
+export const fieldKc = (s: FieldStep) => `campo:${keyId(s.key)}:${s.family}`;
+
+export function parseFieldKc(id: string): FieldStep | null {
+  return FIELD_PATH.find((s) => fieldKc(s) === id) ?? null;
+}
+
+export function stepLabel(s: FieldStep, naming: Naming = 'latin'): string {
+  return `${keyName(s.key, naming)} · ${s.family === 3 ? 'tríades' : 'tétrades'}`;
+}
+
+export interface FieldAttempt {
+  readonly kcId: string;
+  readonly correct: boolean;
+}
+
+/** Acertos nas últimas 10 respostas de um passo para passar ao próximo. */
+export const FIELD_PASS = 8;
+const WINDOW = 10;
+
+/**
+ * Passo atual: o primeiro do caminho ainda não firmado (8 acertos em 10 respostas
+ * seguidas daquele tom, alguma vez). Um passo firmado não volta atrás por um erro na
+ * revisão; os anteriores entram misturados como revisão.
+ */
+function everPassed(results: readonly boolean[]): boolean {
+  for (let end = Math.min(WINDOW, results.length); end <= results.length; end++) {
+    if (results.slice(Math.max(0, end - WINDOW), end).filter(Boolean).length >= FIELD_PASS) return true;
+  }
+  return false;
+}
+
+export function fieldLevel(attempts: readonly FieldAttempt[]): number {
+  const byKc = new Map<string, boolean[]>();
+  for (const a of attempts) {
+    if (!a.kcId.startsWith('campo:')) continue;
+    const l = byKc.get(a.kcId) ?? [];
+    l.push(a.correct);
+    byKc.set(a.kcId, l);
+  }
+  for (let i = 0; i < FIELD_PATH.length; i++) {
+    if (!everPassed(byKc.get(fieldKc(FIELD_PATH[i]!)) ?? [])) return i;
+  }
+  return FIELD_PATH.length - 1;
+}
+
+/** Quantos acertos nas últimas 10 respostas do passo (para mostrar o progresso). */
+export function stepScore(attempts: readonly FieldAttempt[], step: FieldStep): { right: number; total: number } {
+  const last = attempts.filter((a) => a.kcId === fieldKc(step)).slice(-WINDOW);
+  return { right: last.filter((a) => a.correct).length, total: last.length };
+}
+
+// ---------------------------------------------------------------- perguntas
+
+export type FieldQuestionType = 'degree>chord' | 'chord>degree' | 'tab>chord' | 'find-root';
+
+export interface FieldQuestion {
+  readonly type: FieldQuestionType;
+  readonly step: FieldStep;
+  readonly field: readonly FieldChord[];
+  /** O acorde perguntado. */
+  readonly target: FieldChord;
+  /** Opções de cifra (degree>chord e tab>chord). */
+  readonly options: readonly Chord[];
+  /** Digitação mostrada em tablatura (tab>chord). */
+  readonly voicing: readonly FretLocation[];
+}
+
+const sameChord = (a: Chord, b: Chord) => chordSymbol(a) === chordSymbol(b);
+
+/**
+ * Digitação curta do acorde para mostrar em tablatura: formas CAGED para as tríades
+ * maiores e menores; para as demais, três ou quatro cordas vizinhas, o mais perto
+ * da pestana possível.
+ */
+export function fieldVoicing(chord: Chord, inst: Instrument, rng: Rng): FretLocation[] {
+  const caged = cagedShapes(chord, inst).filter((v) => Math.max(...v.locs.map((l) => l.fret)) <= 12);
+  if (caged.length) return rng.pick(caged.slice(0, 3)).locs;
+  const sets = chord.quality === 'dim' || chord.quality === 'aug' ? [[1, 2, 3], [2, 3, 4], [3, 4, 5]] : [[1, 2, 3, 4], [2, 3, 4, 5], [1, 2, 3, 5]];
+  const all = sets
+    .flatMap((s) => enumerateVoicings(chord, s, inst, { maxFret: 10 }))
+    .filter((v) => evaluateVoicing(v, { chord }, inst).correct)
+    .sort((a, b) => Math.max(...a.map((l) => l.fret)) - Math.max(...b.map((l) => l.fret)));
+  if (!all.length) throw new Error(`Sem digitação para ${chordSymbol(chord)}`);
+  return rng.pick(all.slice(0, 4));
+}
+
+/** Quatro cifras: a certa e três que confundem (outros graus do tom ou a mesma fundamental com outra qualidade). */
+function chordOptions(target: FieldChord, field: readonly FieldChord[], rng: Rng): Chord[] {
+  const out: Chord[] = [target.chord];
+  const swap: Readonly<Partial<Record<ChordQuality, ChordQuality[]>>> = {
+    maj: ['min', 'dim'],
+    min: ['maj', 'dim'],
+    dim: ['min', 'maj'],
+    maj7: ['dom7', 'min7'],
+    dom7: ['maj7', 'min7'],
+    min7: ['maj7', 'dom7', 'm7b5'],
+    m7b5: ['min7', 'dim7'],
+  };
+  const pool: Chord[] = [
+    ...(swap[target.chord.quality] ?? []).map((quality) => ({ root: target.chord.root, quality })),
+    ...field.filter((f) => f !== target).map((f) => f.chord),
+  ];
+  while (out.length < 4 && pool.length) {
+    const c = pool.splice(rng.int(0, pool.length - 1), 1)[0]!;
+    if (!out.some((o) => sameChord(o, c))) out.push(c);
+  }
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = rng.int(0, i);
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
+const TYPES: readonly FieldQuestionType[] = ['degree>chord', 'chord>degree', 'tab>chord', 'find-root'];
+
+/**
+ * Pergunta de um passo. `avoid` evita repetir o mesmo acorde logo em seguida.
+ * Os graus I, IV e V (os mais usados) aparecem um pouco mais.
+ */
+export function makeFieldQuestion(step: FieldStep, inst: Instrument, rng: Rng, opts: { type?: FieldQuestionType; avoid?: number } = {}): FieldQuestion {
+  const field = fieldChords(step.key, step.family);
+  const weights = [3, 2, 1.5, 3, 3, 2, 1.5];
+  let degree = 0;
+  for (let tries = 0; tries < 10; tries++) {
+    let r = rng.next() * weights.reduce((s, w) => s + w, 0);
+    degree = weights.findIndex((w) => (r -= w) < 0);
+    if (degree < 0) degree = 0;
+    if (degree !== opts.avoid) break;
+  }
+  const target = field[degree]!;
+  const type = opts.type ?? rng.pick(TYPES);
+  return {
+    type,
+    step,
+    field,
+    target,
+    options: type === 'degree>chord' || type === 'tab>chord' ? chordOptions(target, field, rng) : [],
+    voicing: type === 'tab>chord' ? fieldVoicing(target.chord, inst, rng) : [],
+  };
+}
+
+/** Escolhe o passo da próxima pergunta: 2 em 3 no passo atual, o resto revisando os anteriores. */
+export function pickFieldStep(level: number, rng: Rng): FieldStep {
+  if (level > 0 && rng.next() < 1 / 3) return FIELD_PATH[rng.int(0, level - 1)]!;
+  return FIELD_PATH[level]!;
+}
+
+// ---------------------------------------------------------------- correção
+
+/** A nota tocada no braço é a fundamental do acorde? (qualquer oitava, qualquer corda). */
+export function isRootAt(loc: FretLocation, chord: Chord, inst: Instrument): boolean {
+  return pitchClass(soundingAt(loc, inst)) === pitchClass(spelledToMidi(chord.root));
+}
+
+/** Todas as casas (até `maxFret`) onde está a fundamental — para mostrar depois de responder. */
+export function rootLocations(chord: Chord, inst: Instrument, maxFret = 12): FretLocation[] {
+  const out: FretLocation[] = [];
+  for (let s = 1; s <= inst.strings.length; s++) for (let f = 0; f <= Math.min(maxFret, inst.frets); f++) if (isRootAt({ string: s, fret: f }, chord, inst)) out.push({ string: s, fret: f });
+  return out;
+}
+
+/** Função (1, 3, 5, 7) de cada nota da digitação, para explicar a tablatura. */
+export function voicingRoles(voicing: readonly FretLocation[], chord: Chord, inst: Instrument): { loc: FretLocation; role: string; pitch: SpelledPitch | null }[] {
+  const tones = chordTones(chord);
+  return voicing.map((loc) => {
+    const pc = pitchClass(soundingAt(loc, inst));
+    const t = tones.find((x) => x.pc === pc);
+    return { loc, role: t ? t.role : '×', pitch: t ? t.pitch : null };
+  });
+}

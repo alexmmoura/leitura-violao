@@ -790,3 +790,28 @@ fieldset { border-radius: 16px; }
 .play-head, .play-controls { justify-content: center; }
 .play-controls input[type='range'] { vertical-align: middle; }
 .rep-toggle { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 12px; }
+
+/* ---------- campo harmônico ---------- */
+.field-stage { display: flex; flex-direction: column; gap: 12px; }
+.field-status { text-align: center; }
+.field-prompt { font-size: 1.15rem; text-align: center; }
+.field-tab { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.mini-tab { width: 190px; max-width: 60vw; height: auto; }
+.mini-tab-line { stroke: var(--muted, #888); stroke-width: 1; }
+.mini-tab-name { font: 600 11px system-ui, sans-serif; fill: var(--muted, #888); }
+.mini-tab-bg { fill: var(--surface, #fff); }
+.mini-tab-fret { font: 700 14px ui-monospace, monospace; fill: currentColor; }
+.field-degrees { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.field-degrees button { min-width: 0; padding-left: 0; padding-right: 0; }
+.field-tools { justify-content: center; }
+.field-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 8px 0; }
+.field-cell { display: flex; flex-direction: column; align-items: center; border: 1px solid var(--border); border-radius: 8px; padding: 4px 2px; font-size: 0.85rem; text-align: center; overflow-wrap: anywhere; }
+.field-cell.is-target { border-color: var(--ok); background: var(--ok-soft); }
+.field-degree { font-size: 0.75rem; opacity: 0.75; }
+.field-fn { font-size: 0.65rem; opacity: 0.65; }
+.field-notes { margin: 6px auto; padding-left: 1.2em; max-width: 24em; }
+.field-tones, .field-explain { text-align: center; margin: 0 0 8px; }
+.field-level { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 8px; }
+.field-level select { max-width: 100%; }
+.free-run-bar { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.field-legend { grid-column: 1 / -1; text-align: center; font-size: 0.72rem; }

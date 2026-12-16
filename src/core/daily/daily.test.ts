@@ -9,21 +9,21 @@ const inputs: DailyInputs = { dueNotes: 10, newNotesLeft: 5, otherDue: [{ module
 describe('plano do dia', () => {
   it('divide o tempo entre as atividades e soma perto do total', () => {
     const p = buildDailyPlan(15, inputs);
-    expect(p.map((a) => a.id)).toEqual(['notes', 'reviews', 'reading', 'rhythm', 'repertoire']);
+    expect(p.map((a) => a.id)).toEqual(['notes', 'reviews', 'field', 'reading', 'rhythm', 'repertoire']);
     const sum = p.reduce((s, a) => s + a.minutes, 0);
     expect(Math.abs(sum - 15)).toBeLessThanOrEqual(2);
     expect(p.find((a) => a.id === 'reviews')!.minutes).toBe(2); // 4 itens × 30 s
   });
 
   it('atividades desligadas saem e o tempo vai para as outras', () => {
-    const p = buildDailyPlan(10, inputs, new Set(['rhythm', 'repertoire', 'reviews']));
+    const p = buildDailyPlan(10, inputs, new Set(['rhythm', 'repertoire', 'reviews', 'field', 'intervals', 'chords', 'ear']));
     expect(p.map((a) => a.id)).toEqual(['notes', 'reading']);
     expect(p[0]!.minutes + p[1]!.minutes).toBe(10);
   });
 
   it('sem revisões vencidas e com todas as lições feitas, essas atividades não aparecem', () => {
     const p = buildDailyPlan(10, { ...inputs, otherDue: [], nextRhythmLesson: null });
-    expect(p.map((a) => a.id)).toEqual(['notes', 'reading', 'repertoire']);
+    expect(p.map((a) => a.id)).toEqual(['notes', 'field', 'reading', 'repertoire']);
   });
 
   it('estado de outro dia é descartado', () => {
@@ -31,6 +31,17 @@ describe('plano do dia', () => {
     expect(loadDailyState(JSON.stringify(s), '2026-11-18', 15)).toEqual(freshDailyState('2026-11-18', 15));
     expect(loadDailyState(JSON.stringify(s), '2026-11-17', 15).done).toEqual(['notes']);
     expect(loadDailyState('{lixo', '2026-11-18', 15).minutes).toBe(15);
+  });
+
+  it('atividades extras começam desligadas e entram quando ligadas', () => {
+    const p = buildDailyPlan(20, inputs, new Set());
+    expect(p.map((a) => a.id)).toEqual(['notes', 'reviews', 'field', 'reading', 'rhythm', 'repertoire', 'intervals', 'chords', 'ear']);
+    expect(p.find((a) => a.id === 'chords')!.units).toBe(0);
+    expect(p.find((a) => a.id === 'field')!.units).toBeGreaterThanOrEqual(5);
+    expect(freshDailyState('d', 15).disabled).toEqual(['intervals', 'chords', 'ear']);
+    // plano salvo hoje antes da versão nova: extras desligadas, o resto mantido
+    const old = JSON.stringify({ day: 'd', minutes: 15, disabled: ['rhythm'], done: ['notes'], edited: true });
+    expect(loadDailyState(old, 'd', 15).disabled).toEqual(['rhythm', 'intervals', 'chords', 'ear']);
   });
 
   it('nível fixado na edição desliga a progressão', () => {

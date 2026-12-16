@@ -24,6 +24,7 @@ import { pitchClass, type SpelledPitch } from '../core/theory/pitch';
 import { db, localDay } from '../data/db';
 import type { Settings } from '../data/settings';
 import Fretboard, { type Mark } from './Fretboard';
+import HarmonicField from './HarmonicField';
 import Staff from './Staff';
 import { ReviewBanner, useReviewQueue, type ReviewProps } from './review';
 
@@ -31,7 +32,7 @@ import { ReviewBanner, useReviewQueue, type ReviewProps } from './review';
  * Módulo G — acordes, inversões e voicings (§6.7). Não confunde o NOME do acorde
  * com uma digitação: qualquer voicing válido é aceito e o feedback explica qual foi feito.
  */
-type Mode = 'build' | 'identify' | 'caged' | 'leading';
+type Mode = 'field' | 'build' | 'identify' | 'caged' | 'leading';
 type Family = 'triads' | 'tetrads';
 type TypeAsk = 'any' | 'close' | 'drop2' | 'drop3';
 
@@ -123,7 +124,7 @@ function describeReq(q: BuildQ): string {
 
 export default function ChordsPage({ settings, review, onReviewDone }: { settings: Settings } & ReviewProps) {
   const inst = useMemo(() => makeGuitar({ frets: settings.frets }), [settings.frets]);
-  const [mode, setMode] = useState<Mode>('build');
+  const [mode, setMode] = useState<Mode>(review?.length ? 'build' : 'field');
   const rq = useReviewQueue(review);
   const cur = rq.current;
   const buildForce = cur?.startsWith('acorde:') ? parseBuildForce(cur) : null;
@@ -135,6 +136,7 @@ export default function ChordsPage({ settings, review, onReviewDone }: { setting
     if (cur.startsWith('acorde:')) setMode(buildForce ? 'build' : 'build');
     else if (cur.startsWith('ident:')) setMode('identify');
     else if (cur.startsWith('conducao:')) setMode('leading');
+    else if (cur.startsWith('campo:')) setMode('field');
     else rq.advance();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cur]);
@@ -144,12 +146,13 @@ export default function ChordsPage({ settings, review, onReviewDone }: { setting
     <section className="page">
       <header className="page-head">
         <h1>Acordes e harmonia</h1>
-        <p className="muted">Módulo G — o nome do acorde não é uma digitação: qualquer voicing válido é aceito, e o app explica qual você fez.</p>
+        <p className="muted">Módulo G — campo harmônico de cada tom, e acordes no braço: o nome do acorde não é uma digitação, qualquer voicing válido é aceito e o app explica qual você fez.</p>
       </header>
       <ReviewBanner q={rq} naming={settings.naming} onExit={onReviewDone} />
       <div className="tabs" role="tablist">
         {(
           [
+            ['field', 'Campo harmônico'],
             ['build', 'Construir no braço'],
             ['identify', 'Identificar'],
             ['caged', 'Mapa CAGED'],
@@ -161,6 +164,7 @@ export default function ChordsPage({ settings, review, onReviewDone }: { setting
           </button>
         ))}
       </div>
+      {mode === 'field' && <HarmonicField key={cur ?? 'livre'} inst={inst} settings={settings} force={cur?.startsWith('campo:') ? cur : undefined} onNext={onNext} />}
       {mode === 'build' && <Build key={cur ?? 'livre'} inst={inst} settings={settings} force={buildForce ?? undefined} onNext={onNext} />}
       {mode === 'identify' && <Identify key={cur ?? 'livre'} inst={inst} settings={settings} force={idForce ?? undefined} onNext={onNext} />}
       {mode === 'caged' && <Caged inst={inst} settings={settings} />}

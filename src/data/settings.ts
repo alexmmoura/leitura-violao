@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Naming, OctaveConvention } from '../core/theory/pitch';
 import { db } from './db';
+import { DEFAULT_OFF, type ActivityId } from '../core/daily/plan';
 
 /** Preferências do usuário (§14.4), guardadas no IndexedDB. */
 export interface Settings {
@@ -19,6 +20,8 @@ export interface Settings {
   newPerDay: number;
   /** Duração padrão da "Sessão de hoje" (min). */
   dailyMinutes: number;
+  /** Atividades da "Sessão de hoje" que ficam desligadas por padrão. */
+  dailyOff: ActivityId[];
   /** Retenção-alvo do FSRS (§10.7). */
   retention: number;
   /** Compensação de latência dos toques (ms), medida na calibração do Módulo E (§15.6). */
@@ -46,6 +49,7 @@ export const DEFAULT_SETTINGS: Settings = {
   staffPaper: true,
   newPerDay: 15,
   dailyMinutes: 15,
+  dailyOff: [...DEFAULT_OFF],
   retention: 0.9,
   latencyMs: 0,
   aRef: 440,

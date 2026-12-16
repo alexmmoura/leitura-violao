@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { Instrument } from '../core/instrument/instrument';
 import { parseGuitarPro } from '../core/score/guitarPro';
+import { isSavedWebPage, SAVED_PAGE_MESSAGE } from '../core/score/savedPage';
 import { parseMidi, type MidiFile } from '../core/score/midi';
 import type { ScoreDef, ScoreSource } from '../core/score/score';
 import type { Settings } from '../data/settings';
@@ -25,6 +26,7 @@ export default function TabFileImport({ inst, settings, onSave, onCancel }: { in
     try {
       const bytes = new Uint8Array(await f.arrayBuffer());
       const base = f.name.replace(/\.[^.]+$/, '');
+      if (isSavedWebPage(f.name, bytes)) throw new Error(SAVED_PAGE_MESSAGE);
       if (/\.midi?$/i.test(f.name) || (bytes[0] === 0x4d && bytes[1] === 0x54 && bytes[2] === 0x68 && bytes[3] === 0x64)) {
         const m = parseMidi(bytes);
         if (!m.parts.some((p) => !p.drums)) throw new Error('Esse MIDI não tem notas para tocar no violão.');

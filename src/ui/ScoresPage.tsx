@@ -11,6 +11,7 @@ import { pitchName } from '../core/theory/pitch';
 import { preferredSpelling } from '../core/theory/spelling';
 import { db, type ReadingSummary } from '../data/db';
 import { readScoreFile } from '../data/scoreFiles';
+import { isSavedWebPage, SAVED_PAGE_MESSAGE } from '../core/score/savedPage';
 import AudioTranscribe from './AudioTranscribe';
 import TabFileImport from './TabFileImport';
 import { playMelody, usePreview } from './scorePreview';
@@ -439,6 +440,7 @@ function FileImport({ inst, settings, onSave, onCancel }: { inst: Instrument; se
     setError(null);
     setDraft(null);
     try {
+      if (isSavedWebPage(f.name, new Uint8Array(await f.slice(0, 512).arrayBuffer()))) throw new Error(SAVED_PAGE_MESSAGE);
       const s = await readScoreFile(f, inst);
       setDraft({ id: 'rascunho', title: s.title, fifths: s.fifths, meter: s.meter, measures: s.measures, source: 'musicxml', createdAt: Date.now(), warnings: s.warnings });
     } catch (e) {

@@ -23,6 +23,7 @@ export type ItemKind =
   | 'chord-build'
   | 'chord-id'
   | 'voice-leading'
+  | 'harmonic-field'
   | 'ear-degree'
   | 'ear-interval'
   | 'ear-chord'
@@ -56,6 +57,7 @@ export const KIND_INFO: Readonly<Record<ItemKind, KindInfo>> = {
   'chord-build': { module: 'chords', label: 'Acorde: construir', grading: 'plain' },
   'chord-id': { module: 'chords', label: 'Acorde: identificar', grading: 'plain' },
   'voice-leading': { module: 'chords', label: 'Condução de vozes', grading: 'plain' },
+  'harmonic-field': { module: 'chords', label: 'Campo harmônico', grading: 'plain' },
   'ear-degree': { module: 'ear', label: 'Ouvido: grau', grading: 'plain' },
   'ear-interval': { module: 'ear', label: 'Ouvido: intervalo', grading: 'plain' },
   'ear-chord': { module: 'ear', label: 'Ouvido: acorde', grading: 'plain' },
@@ -86,6 +88,7 @@ const PREFIX: readonly [string, ItemKind][] = [
   ['acorde:', 'chord-build'],
   ['ident:', 'chord-id'],
   ['conducao:', 'voice-leading'],
+  ['campo:', 'harmonic-field'],
   ['grau:', 'ear-degree'],
   ['ouvido-int:', 'ear-interval'],
   ['ouvido-acorde:', 'ear-chord'],

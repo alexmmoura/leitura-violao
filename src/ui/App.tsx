@@ -104,7 +104,7 @@ const STUDY: { group: string; items: Entry[] }[] = [
     group: 'Intervalos e acordes',
     items: [
       { id: 'intervals', icon: '↕', title: 'Intervalos', about: 'Nomear na pauta e localizar no braço.' },
-      { id: 'chords', icon: '🎶', title: 'Acordes e harmonia', about: 'Construir, identificar, CAGED e condução de vozes.' },
+      { id: 'chords', icon: '🎶', title: 'Acordes e harmonia', about: 'Campo harmônico, construir, identificar, CAGED e condução de vozes.' },
     ],
   },
   {
