@@ -29,7 +29,8 @@ export function computeNewToday(attempts: readonly AttemptRecord[], today = loca
   const firstDay = new Map<string, string>();
   for (const a of [...attempts].sort((x, y) => x.ts - y.ts)) {
     const id = canonicalKcId(a.kcId);
-    if (!firstDay.has(id)) firstDay.set(id, a.day);
+    // desafio acertado: a pessoa já sabia, não gasta vaga de novidade
+    if (!firstDay.has(id)) firstDay.set(id, a.probe && a.correct ? '' : a.day);
   }
   let n = 0;
   for (const d of firstDay.values()) if (d === today) n++;

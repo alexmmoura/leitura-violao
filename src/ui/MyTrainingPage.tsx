@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildCurriculum } from '../core/learning/curriculum';
 import { MASTERY_LABEL, MASTERY_ORDER, type MasteryState } from '../core/learning/model';
 import { SessionPlanner, type SlotKind } from '../core/learning/planner';
+import { probePolicy, PROBE_LEVEL_LABEL, type ProbeLevel, type ProbeOutcome } from '../core/learning/probes';
 import { randomSeed } from '../core/exercise/rng';
 import { makeGuitar } from '../core/instrument/instrument';
 import { localDay } from '../data/db';
@@ -22,7 +23,7 @@ import { describeKc } from './review';
  * (revisões vencidas + itens novos do currículo + reaprendizagem). Especificação §6.9.
  */
 const DURATIONS = [5, 10, 20, 30];
-const SLOT_LABEL: Record<SlotKind, string> = { review: 'Revisão', new: 'Novo', relearn: 'Reaprender', extra: 'Prática extra' };
+const SLOT_LABEL: Record<SlotKind, string> = { review: 'Revisão', new: 'Novo', relearn: 'Reaprender', extra: 'Prática extra', probe: 'Desafio' };
 
 interface Summary {
   results: SessionResult[];
@@ -52,7 +53,10 @@ export default function MyTrainingPage({
   const [slot, setSlot] = useState<SlotKind | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
   const planner = useRef<SessionPlanner | null>(null);
-  const slotCounts = useRef<Record<SlotKind, number>>({ review: 0, new: 0, relearn: 0, extra: 0 });
+  const slotCounts = useRef<Record<SlotKind, number>>({ review: 0, new: 0, relearn: 0, extra: 0, probe: 0 });
+  /** Desafios já feitos (do histórico + desta sessão) e o nível de cada pergunta de desafio em andamento. */
+  const probeHistory = useRef<ProbeOutcome[]>([]);
+  const probeOf = useRef(new Map<string, ProbeLevel>());
 
   const overview = useMemo(() => {
     if (!data) return null;
@@ -80,8 +84,14 @@ export default function MyTrainingPage({
     });
     const current = stages.find((s) => s.started < s.total) ?? stages[stages.length - 1];
     const newLeft = Math.max(0, settings.newPerDay - data.newToday);
-    return { counts, due, forgetting, stages, current, newLeft, otherDue };
+    const probes = data.attempts.filter((a) => a.probe).map((a) => ({ ts: a.ts, correct: a.correct, level: a.probe! }));
+    return { counts, due, forgetting, stages, current, newLeft, otherDue, probes, policy: probePolicy(probes) };
   }, [data, curriculum, settings.newPerDay]);
+
+  const tagFor = useCallback((q: SessionQuestion) => {
+    const lv = probeOf.current.get(q.kcId);
+    return lv ? { label: `🔥 Desafio ${PROBE_LEVEL_LABEL[lv]}`, probe: lv } : null;
+  }, []);
 
   const start = (minutes: number) => {
     if (!data) return;
@@ -90,8 +100,11 @@ export default function MyTrainingPage({
       newIntroducedToday: data.newToday,
       durationMs: minutes * 60_000,
       seed: randomSeed(),
+      ...(overview ? { probe: { ...overview.policy, stages: curriculum.stages } } : {}),
     });
-    slotCounts.current = { review: 0, new: 0, relearn: 0, extra: 0 };
+    probeHistory.current = overview ? [...overview.probes] : [];
+    probeOf.current = new Map();
+    slotCounts.current = { review: 0, new: 0, relearn: 0, extra: 0, probe: 0 };
     setSummary(null);
     setRunning({ key: Date.now(), minutes });
   };
@@ -102,9 +115,16 @@ export default function MyTrainingPage({
       if (!p || !data) return null;
       // atualiza o modelo em memória com a resposta anterior (mesma regra do recálculo)
       if (last) data.model.apply({ ts: last.ts, day: localDay(last.ts), kcId: last.kcId, correct: last.correct, rtMs: last.rtMs });
+      const lastLevel = last ? probeOf.current.get(last.kcId) : undefined;
+      if (last && lastLevel) {
+        probeHistory.current.push({ ts: last.ts, correct: last.correct, level: lastLevel });
+        p.setProbePolicy(probePolicy(probeHistory.current));
+      }
       const planned = p.next(last ? { kcId: last.kcId, correct: last.correct } : undefined);
       if (!planned) return null;
       slotCounts.current[planned.slot]++;
+      if (planned.probeLevel) probeOf.current.set(planned.question.kcId, planned.probeLevel);
+      else probeOf.current.delete(planned.question.kcId);
       setSlot(planned.slot);
       return planned.question;
     },
@@ -191,6 +211,8 @@ export default function MyTrainingPage({
           </>
         }
         total={0}
+        positionHint
+        tagFor={tagFor}
         nextQuestion={nextQuestion}
         sessionConfig={{ myTraining: true, minutes: running.minutes }}
         onExit={onExit}
@@ -269,6 +291,9 @@ export default function MyTrainingPage({
                   <strong>{overview.current.label}</strong> — {overview.current.started}/{overview.current.total} itens iniciados, {overview.current.solid} dominados.
                 </p>
               )}
+              <p className="small">
+                🔥 <strong>Desafios</strong>: nível {PROBE_LEVEL_LABEL[overview.policy.level]}, 1 a cada {overview.policy.every} perguntas — notas de posições que ainda não chegaram na fila. Acertou, a nota já conta como aprendida e os desafios ficam mais frequentes e mais longe; errou, voltam para perto.
+              </p>
               <h2>Estados de domínio</h2>
               <ul className="states">
                 {MASTERY_ORDER.filter((s) => s !== 'untrained').map((s) => (

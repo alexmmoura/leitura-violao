@@ -41,6 +41,8 @@ export interface AttemptRecord {
   /** Altura escrita esperada, em notação inglesa (ex.: "F♯4"). */
   written: string;
   sessionId: string;
+  /** Pergunta de desafio (posição ainda não apresentada): acertada, não conta como novidade do dia. */
+  probe?: 1 | 2 | 3;
 }
 
 /** Resultado de uma frase de leitura (Módulo D). */

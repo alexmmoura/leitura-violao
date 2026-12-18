@@ -19,6 +19,18 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.15.0 — 18/12/2026
+
+- Notas no braço (Meu treinamento e Sessão de hoje): cada pergunta "Encontre a nota" diz
+  a posição ("na V posição (casas 5 a 8)") e o braço destaca essa região, deslizando
+  até ela quando não cabe na tela.
+- Desafios: de vez em quando entra uma nota de uma posição que ainda não chegou na fila
+  (🔥 Desafio médio / difícil / muito difícil). Começa com 1 a cada 8 perguntas, na
+  próxima posição. Acertando 5 de 6, sobe de nível (posições mais longe, até 1 a cada 4);
+  errando 3, volta. Desafio acertado já conta como nota aprendida e não gasta vaga das
+  novidades do dia; errado, vira nota nova para revisar. As posições de antes continuam
+  no treino normal.
+
 ## 1.14.2 — 18/12/2026
 
 - Celular em pé: o braço ficou mais alto e as cordas mais afastadas (quase o dobro do

@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useSyncExternalStore } from 'react';
+import { memo, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { soundingAt, type FretLocation, type Instrument } from '../core/instrument/instrument';
 import type { FretWindow } from '../core/instrument/position';
 import { letterName, alterSymbol } from '../core/theory/pitch';
@@ -82,6 +82,21 @@ function Fretboard({ inst, settings, heat, window: win, marks = [], requiredStri
   }, [n, settings.spacing, nut, boardLen]);
 
   const X = (x: number) => (settings.leftHanded ? W - x : x);
+
+  // braço mais largo que a tela: quando a janela da posição muda, desliza até ela
+  const winMin = win && win.max >= win.min ? win.baseMin : null;
+  const winMax = win && win.max >= win.min ? win.max : null;
+  useEffect(() => {
+    const sc = scroller.current;
+    if (!sc || winMin === null || winMax === null || sc.scrollWidth <= sc.clientWidth + 1) return;
+    const k = sc.scrollWidth / W;
+    const a = X(fretX[winMin - 1]!) * k;
+    const b = X(fretX[winMax]!) * k;
+    const [lo, hi] = [Math.min(a, b) - 30, Math.max(a, b) + 30];
+    if (lo >= sc.scrollLeft && hi <= sc.scrollLeft + sc.clientWidth) return;
+    sc.scrollTo({ left: Math.max(0, (lo + hi) / 2 - sc.clientWidth / 2), behavior: 'smooth' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [winMin, winMax]);
   const gap = (BOTTOM - TOP) / (nStrings - 1);
   const stringY = (s: number) => (settings.string1OnTop ? TOP + (s - 1) * gap : TOP + (nStrings - s) * gap);
   const cellCenter = (fret: number) => (fret === 0 ? nut - OPEN_W / 2 : (fretX[fret - 1]! + fretX[fret]!) / 2);

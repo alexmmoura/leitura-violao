@@ -4,7 +4,7 @@ import { effectivePitch, evaluateStaffAnswer, type FretQuestion, type StaffAnswe
 import { targetOf, type NoteQuestion } from '../core/exercise/noteQuestion';
 import { classifyLocation, ERROR_LABEL, evaluateAllLocations, type ErrorCode } from '../core/exercise/validate';
 import { locationKey, locationsFor, sameLocation, soundingAt, type FretLocation, type Instrument } from '../core/instrument/instrument';
-import type { FretWindow } from '../core/instrument/position';
+import { fretWindow, positionLabel, type FretWindow, type PositionSpec } from '../core/instrument/position';
 import { keyAlterFor, type Fifths } from '../core/theory/keySignature';
 import { diatonicIndex, LETTERS, pitchName, type Alter, type Letter } from '../core/theory/pitch';
 import { db, localDay, type InputMethod, type ModuleId } from '../data/db';
@@ -58,12 +58,24 @@ interface Props {
   onExit: (results: SessionResult[], sessionId: string, completed: boolean) => void;
   /** Conteúdo extra no resumo final. */
   summary?: (results: SessionResult[]) => ReactNode;
+  /** Mostra a posição de cada pergunta (região no braço + nome no enunciado). */
+  positionHint?: boolean;
+  /** Etiqueta antes do enunciado (ex.: desafio) e se a tentativa é de desafio. */
+  tagFor?: (q: SessionQuestion) => { label: string; probe?: 1 | 2 | 3 } | null;
+}
+
+/** "V posição (casas 5 a 8)", "posição aberta (casas 0 a 4)". */
+export function positionHintText(spec: PositionSpec, frets: number): string | null {
+  if (spec.kind === 'whole') return null;
+  const w = fretWindow(spec, frets);
+  if (spec.kind === 'open') return `posição aberta (casas 0 a ${w.baseMax})`;
+  return `${positionLabel(spec)} (casas ${w.baseMin} a ${w.baseMax})`;
 }
 
 const DEFAULT_OCTAVE_CENTER = 4 * 7 + 6; // Si4 escrito: linha central da pauta
 
 export default function TrainingSession(props: Props) {
-  const { inst, settings, fifths, window: win, module, title, total, nextQuestion, sessionConfig, onExit, summary } = props;
+  const { inst, settings, fifths, window: winProp, module, title, total, nextQuestion, sessionConfig, onExit, summary, positionHint, tagFor } = props;
   const [question, setQuestion] = useState<SessionQuestion | null>(null);
   // celular deitado: a cada questão a tela se posiciona no exercício (pauta + braço cabem juntos)
   const stageRef = useRef<HTMLDivElement>(null);
@@ -161,6 +173,7 @@ export default function TrainingSession(props: Props) {
         answer,
         written: pitchName(q.written, { naming: 'english' }),
         sessionId: sessionId.current,
+        ...(tagFor?.(q)?.probe ? { probe: tagFor(q)!.probe } : {}),
       })
       .catch(() => undefined);
   };
@@ -399,7 +412,11 @@ export default function TrainingSession(props: Props) {
   }, [results]);
 
   const isStaffQ = question?.kind === 'fretboard>staff';
-  const prompt = !question
+  const qPos = positionHint && question?.kind === 'staff>fretboard' ? question.constraints.position : undefined;
+  const hint = qPos ? positionHintText(qPos, inst.frets) : null;
+  const win = winProp ?? (qPos && qPos.kind !== 'whole' ? fretWindow(qPos, inst.frets) : null);
+  const tag = question ? (tagFor?.(question) ?? null) : null;
+  const basePrompt = !question
     ? null
     : isStaffQ
       ? 'Escreva na pauta a nota marcada no braço'
@@ -407,7 +424,10 @@ export default function TrainingSession(props: Props) {
         ? `Toque na corda ${question.constraints.requiredString}`
         : question.answerMode === 'all'
           ? 'Marque todos os locais e tecle Enter'
-          : 'Encontre a nota no braço';
+          : hint
+            ? `Encontre a nota na ${hint}`
+            : 'Encontre a nota no braço';
+  const prompt = basePrompt && tag ? `${tag.label} · ${basePrompt}` : basePrompt;
 
   // resultado em uma caixinha (verde ✔ / vermelha ✖ / ≈ região errada), sem palavra
   const badge = view ? (
