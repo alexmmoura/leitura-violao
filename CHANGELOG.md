@@ -19,6 +19,12 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.14.2 — 18/12/2026
+
+- Celular em pé: o braço ficou mais alto e as cordas mais afastadas (quase o dobro do
+  espaço), para o dedo acertar a corda certa. Usa o espaço que sobrava embaixo; deitado,
+  nada muda.
+
 ## 1.14.1 — 16/12/2026
 
 - Cifras sempre com letras (Bm, Am, Em), como no Brasil. Com os nomes latinos colados

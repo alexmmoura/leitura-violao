@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef } from 'react';
+import { memo, useMemo, useRef, useSyncExternalStore } from 'react';
 import { soundingAt, type FretLocation, type Instrument } from '../core/instrument/instrument';
 import type { FretWindow } from '../core/instrument/position';
 import { letterName, alterSymbol } from '../core/theory/pitch';
@@ -37,16 +37,28 @@ interface Props {
 }
 
 const W = 1200;
-const H = 230;
 const LABEL_W = 34;
 const OPEN_W = 46;
 const TOP = 26;
-const BOTTOM = H - 44;
 const SINGLE_MARKERS = [3, 5, 7, 9, 15, 17, 19, 21];
 const DOUBLE_MARKERS = [12, 24];
 
+/** Celular em pé: o braço fica mais alto (cordas mais afastadas, mais fáceis de acertar com o dedo). */
+const TALL_QUERY = '(max-width: 820px) and (orientation: portrait)';
+const H_NORMAL = 230;
+const H_TALL = 360;
+function subscribeTall(cb: () => void) {
+  if (typeof matchMedia === 'undefined') return () => {};
+  const mq = matchMedia(TALL_QUERY);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+}
+const isTall = () => typeof matchMedia !== 'undefined' && matchMedia(TALL_QUERY).matches;
+
 function Fretboard({ inst, settings, heat, window: win, marks = [], requiredString, pendingString, onCellClick, disabled }: Props) {
   const n = inst.frets;
+  const H = useSyncExternalStore(subscribeTall, isTall, () => false) ? H_TALL : H_NORMAL;
+  const BOTTOM = H - 44;
   const nStrings = inst.strings.length;
   /**
    * Toque na tela (dedo/caneta): só vale ao SOLTAR sem ter arrastado. Assim, deslizar o
