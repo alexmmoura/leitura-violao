@@ -19,6 +19,11 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.17.1 — 19/12/2026
+
+- Botão de avançar virou só a setinha "›" (em pé e deitado), e o 🔊 foi para o canto da
+  tela: menos aperto perto do título.
+
 ## 1.17.0 — 19/12/2026
 
 - Botão "Próxima ›" fixo ao lado do 🔊, na linha do "‹ Estudar": aparece do início ao

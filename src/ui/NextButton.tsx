@@ -14,7 +14,7 @@ export default function NextButton() {
       title={ready ? cur.label : 'Responda primeiro'}
       onClick={() => cur.run?.()}
     >
-      <span className="next-word">Próxima </span>›
+      ›
     </button>
   );
 }
