@@ -13,6 +13,24 @@ export function audioContext(): AudioContext {
   return shared;
 }
 
+/** Saída geral do app: todo som passa por aqui, para o botão de som valer na hora. */
+let master: GainNode | null = null;
+let soundOn = true;
+export function audioOut(): GainNode {
+  const ctx = audioContext();
+  if (!master) {
+    master = ctx.createGain();
+    master.gain.value = soundOn ? 1 : 0;
+    master.connect(ctx.destination);
+  }
+  return master;
+}
+export function setSoundOn(on: boolean): void {
+  soundOn = on;
+  if (master) master.gain.setTargetAtTime(on ? 1 : 0, master.context.currentTime, 0.01);
+}
+export const isSoundOn = () => soundOn;
+
 export interface ClickPlan {
   /** Instante (s, relógio do AudioContext) do primeiro tempo após a contagem. */
   readonly startAt: number;
@@ -48,7 +66,7 @@ export async function scheduleClicks(bpm: number, beatsPerMeasure: number, beats
   const countIn = beatsPerMeasure;
   const t0 = ctx.currentTime + 0.25;
   const out = ctx.createGain();
-  out.connect(ctx.destination);
+  out.connect(audioOut());
   const nodes: OscillatorNode[] = [];
   for (let i = 0; i < countIn + beats; i++) {
     if (i >= countIn && !playBeats) continue;

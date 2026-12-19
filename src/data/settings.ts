@@ -35,6 +35,8 @@ export interface Settings {
   micDeviceId: string;
   /** Guitarra MIDI hexafônica: canal da corda 1 (as demais seguem). 0 = desligado. */
   midiString1Channel: number;
+  /** Som do app (notas, acordes, metrônomo). Desligado: tudo em silêncio. */
+  soundOn: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -57,6 +59,7 @@ export const DEFAULT_SETTINGS: Settings = {
   micGate: 0.01,
   micDeviceId: '',
   midiString1Channel: 0,
+  soundOn: true,
 };
 
 const KEY = 'settings';

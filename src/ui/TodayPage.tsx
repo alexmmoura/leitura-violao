@@ -36,6 +36,7 @@ import EarPage from './EarPage';
 import HarmonicField from './HarmonicField';
 import IntervalsPage from './IntervalsPage';
 import MyTrainingPage from './MyTrainingPage';
+import SoundToggle from './SoundToggle';
 import ReadingPage from './ReadingPage';
 import ReadingSession from './ReadingSession';
 import RepertoirePage from './RepertoirePage';
@@ -201,6 +202,7 @@ export function TodayCard({ settings, update, onStart }: { settings: Settings; u
             <button type="button" aria-expanded={editing} onClick={() => setEditing((e) => !e)}>
               {editing ? 'Pronto' : '✎ Editar'}
             </button>
+            <SoundToggle label on={settings.soundOn} onChange={(soundOn) => update({ soundOn })} />
           </div>
         </div>
 

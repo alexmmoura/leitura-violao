@@ -1,11 +1,15 @@
 import { karplusStrong } from '../core/audio/synth';
 import { midiToFrequency } from '../core/theory/pitch';
-import { audioContext } from './metronome';
+import { audioContext, audioOut } from './metronome';
 
 /**
  * Reprodução de referência — especificação §12.5 e Módulo H.
- * Corda dedilhada sintetizada localmente (Karplus–Strong): zero amostras externas,
- * zero licenças, funciona offline. As alturas são SOANTES (MIDI).
+ * Som de violão nylon gravado (pacote "ClassicalGuitar-multisampled" de quartertone,
+ * Freesound, licença CC BY 4.0, via nbrosowsky/tonejs-instruments). As gravações ficam
+ * em public/sons/violao e vão junto com o app (funciona sem internet). Cada nota usa a
+ * gravação mais próxima, afinada por playbackRate (no máximo 2 semitons). Enquanto as
+ * gravações carregam — ou se falharem — usa a corda sintetizada (Karplus–Strong).
+ * As alturas são SOANTES (MIDI).
  */
 export interface PlayEvent {
   readonly midi: number;
@@ -14,14 +18,101 @@ export interface PlayEvent {
   readonly dur: number;
 }
 
-let current: AudioBufferSourceNode | null = null;
+/** Gravações disponíveis: nome do arquivo → MIDI. */
+const SAMPLES: ReadonlyArray<readonly [string, number]> = [
+  ['D2', 38], ['E2', 40], ['Gs2', 44], ['B2', 47], ['D3', 50], ['Fs3', 54], ['A3', 57],
+  ['Cs4', 61], ['E4', 64], ['Gs4', 68], ['B4', 71], ['D5', 74], ['Fs5', 78], ['A5', 81],
+];
 
-export async function playEvents(events: readonly PlayEvent[], aRef = 440, gain = 0.5): Promise<number> {
-  const ctx = audioContext();
-  if (ctx.state !== 'running') await ctx.resume();
-  current?.stop();
+/** Gravação mais próxima de `midi` (índice em SAMPLES). */
+export function nearestSample(midi: number): number {
+  let best = 0;
+  for (let i = 1; i < SAMPLES.length; i++) if (Math.abs(SAMPLES[i]![1] - midi) < Math.abs(SAMPLES[best]![1] - midi)) best = i;
+  return best;
+}
+
+let buffers: (AudioBuffer | null)[] | null = null;
+let loading: Promise<boolean> | null = null;
+
+/** Carrega as gravações (uma vez). Resolve `true` se todas carregaram. */
+export function loadGuitar(): Promise<boolean> {
+  if (!loading) {
+    const ctx = audioContext();
+    const base = `${import.meta.env.BASE_URL}sons/violao/`;
+    loading = Promise.all(
+      SAMPLES.map(([name]) =>
+        fetch(base + name + '.mp3')
+          .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+          .then((b) => ctx.decodeAudioData(b))
+          .catch(() => null),
+      ),
+    ).then((bs) => {
+      buffers = bs;
+      return bs.every(Boolean);
+    });
+  }
+  return loading;
+}
+
+/** Espera as gravações no máximo `ms`; depois segue (com a corda sintetizada se preciso). */
+function ready(ms: number): Promise<void> {
+  return Promise.race([loadGuitar().then(() => undefined), new Promise<void>((r) => setTimeout(r, ms))]);
+}
+
+interface Playing { stop(): void }
+let current: Playing | null = null;
+
+function playSampled(ctx: AudioContext, events: readonly PlayEvent[], aRef: number, gain: number, bufs: (AudioBuffer | null)[]): Playing {
+  const t0 = ctx.currentTime + 0.03;
+  const bus = ctx.createGain();
+  // vários sons juntos: um compressor suave evita estourar
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -10;
+  comp.ratio.value = 4;
+  bus.gain.value = gain * 1.6;
+  bus.connect(comp).connect(audioOut());
+  const tune = aRef / 440;
+  const sources: AudioBufferSourceNode[] = [];
+  for (const e of events) {
+    const i = nearestSample(e.midi);
+    const buf = bufs[i];
+    if (!buf) continue;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = 2 ** ((e.midi - SAMPLES[i]![1]) / 12) * tune;
+    const g = ctx.createGain();
+    const start = t0 + e.at;
+    // deixa a nota soar o tempo dela e solta devagar, como abafar a corda
+    const ring = Math.max(e.dur, 0.25);
+    const end = Math.min(start + ring + 0.35, start + buf.duration / src.playbackRate.value);
+    g.gain.setValueAtTime(1, start);
+    g.gain.setValueAtTime(1, Math.max(start, end - 0.35));
+    g.gain.linearRampToValueAtTime(0.0001, end);
+    src.connect(g).connect(bus);
+    src.start(start);
+    src.stop(end + 0.02);
+    sources.push(src);
+  }
+  return {
+    stop() {
+      // solta rápido (sem estalo) e desliga
+      bus.gain.setTargetAtTime(0, ctx.currentTime, 0.02);
+      setTimeout(() => {
+        for (const s of sources) {
+          try {
+            s.stop();
+          } catch {
+            /* já parado */
+          }
+        }
+        bus.disconnect();
+      }, 150);
+    },
+  };
+}
+
+function playSynth(ctx: AudioContext, events: readonly PlayEvent[], aRef: number, gain: number, total: number): Playing {
   const sr = ctx.sampleRate;
-  const total = Math.max(...events.map((e) => e.at + e.dur)) + 0.3;
   const buf = ctx.createBuffer(1, Math.ceil(sr * total), sr);
   const data = buf.getChannelData(0);
   events.forEach((e, i) => {
@@ -37,18 +128,32 @@ export async function playEvents(events: readonly PlayEvent[], aRef = 440, gain 
   src.buffer = buf;
   const g = ctx.createGain();
   g.gain.value = gain;
-  src.connect(g).connect(ctx.destination);
+  src.connect(g).connect(audioOut());
   src.start();
-  current = src;
+  return {
+    stop() {
+      try {
+        src.stop();
+      } catch {
+        /* já parado */
+      }
+    },
+  };
+}
+
+export async function playEvents(events: readonly PlayEvent[], aRef = 440, gain = 0.5): Promise<number> {
+  const ctx = audioContext();
+  if (ctx.state !== 'running') await ctx.resume();
+  stopPlayback();
+  if (events.length === 0) return 0;
+  const total = Math.max(...events.map((e) => e.at + e.dur)) + 0.3;
+  await ready(2500);
+  current = buffers?.every(Boolean) ? playSampled(ctx, events, aRef, gain, buffers) : playSynth(ctx, events, aRef, gain, total);
   return total;
 }
 
 export function stopPlayback() {
-  try {
-    current?.stop();
-  } catch {
-    /* já parado */
-  }
+  current?.stop();
   current = null;
 }
 

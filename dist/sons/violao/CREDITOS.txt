@@ -1,0 +1,5 @@
+Gravacoes de violao nylon (Yamaha) usadas pelo Claves:
+"ClassicalGuitar-multisampled", de quartertone - https://freesound.org/people/quartertone/packs/11573/
+Licenca: Creative Commons Atribuicao 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Arquivos .mp3 obtidos em https://github.com/nbrosowsky/tonejs-instruments (samples/guitar-nylon, MIT).
+Nao foram alterados; o app muda a afinacao de cada nota na hora de tocar.

@@ -5,6 +5,9 @@ import { onSharedAudio } from '../data/sharedAudio';
 import MicPage from './MicPage';
 import type { ModuleKey } from '../core/learning/kinds';
 import { useSettings } from '../data/settings';
+import { setSoundOn } from '../audio/metronome';
+import { loadGuitar } from '../audio/player';
+import SoundToggle from './SoundToggle';
 import MyTrainingPage from './MyTrainingPage';
 import PositionsPage from './PositionsPage';
 import PracticePage from './PracticePage';
@@ -132,6 +135,13 @@ export default function App() {
     void requestPersistence();
   }, []);
 
+  useEffect(() => setSoundOn(settings.soundOn), [settings.soundOn]);
+  // carrega as gravações do violão logo no início, para o primeiro som não atrasar
+  useEffect(() => {
+    const t = setTimeout(() => void loadGuitar(), 1500);
+    return () => clearTimeout(t);
+  }, []);
+
   useEffect(() => {
     const root = document.documentElement;
     if (settings.theme === 'system') root.removeAttribute('data-theme');
@@ -230,10 +240,13 @@ export default function App() {
           </div>
         )}
         {!isHub && (
-          <button type="button" className="back-bar" onClick={() => navigate(activeTab)}>
-            <span aria-hidden>‹</span> {TABS.find((t) => t.id === activeTab)!.label}
-            <span className="back-title">{titleOf(page)}</span>
-          </button>
+          <div className="back-row">
+            <button type="button" className="back-bar" onClick={() => navigate(activeTab)}>
+              <span aria-hidden>‹</span> {TABS.find((t) => t.id === activeTab)!.label}
+              <span className="back-title">{titleOf(page)}</span>
+            </button>
+            <SoundToggle on={settings.soundOn} onChange={(soundOn) => update({ soundOn })} />
+          </div>
         )}
         {page === 'home' && (
           <Hub title="Estudar" lead="Aperte começar para o treino do dia, ou escolha um exercício abaixo." groups={STUDY} go={navigate}>

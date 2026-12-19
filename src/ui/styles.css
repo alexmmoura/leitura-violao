@@ -817,3 +817,18 @@ fieldset { border-radius: 16px; }
 .field-legend { grid-column: 1 / -1; text-align: center; font-size: 0.72rem; }
 .chord-opt { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
 .chord-opt-name { font-size: 0.72rem; opacity: 0.75; font-weight: 400; }
+
+/* --- botão de som (linha do "‹ Estudar" e cartão da Sessão de hoje) --- */
+.back-row { position: relative; display: flex; align-items: center; max-width: 1100px; width: 100%; margin: 0 auto 8px; }
+.back-row > .back-bar { margin: 0; flex: 1; }
+.sound-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 1.05rem; line-height: 1.2; }
+.back-row > .sound-toggle { position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 11; background: transparent; border-color: transparent; }
+.sound-toggle.is-off { color: var(--bad); }
+.today-head .sound-toggle { font-size: 0.95rem; }
+@media (max-width: 820px) {
+  .back-row { position: sticky; top: 0; z-index: 10; }
+}
+/* deitado: enunciado no meio e ♭ ♮ ♯ / Confirmar à direita; o som fica logo depois do "‹ Estudar" */
+@media (orientation: landscape) and (max-height: 520px) {
+  .back-row > .sound-toggle { right: auto; left: 110px; }
+}

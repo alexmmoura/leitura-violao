@@ -153,6 +153,7 @@ export default function SettingsPage({ settings, update }: { settings: Settings;
         </fieldset>
 
         <p className="muted small">Claves versão {__APP_VERSION__} · o que mudou em cada versão está no arquivo CHANGELOG.md</p>
+        <p className="muted small">Som do violão: gravações “ClassicalGuitar-multisampled” de quartertone (freesound.org), licença Creative Commons Atribuição 4.0, organizadas pelo projeto tonejs-instruments.</p>
         {isNativeApp() && (
           <div className="actions">
             <button type="button" onClick={lookForUpdate} disabled={upd === 'busy'}>

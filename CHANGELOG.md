@@ -19,6 +19,16 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.16.0 — 19/12/2026
+
+- Som de violão de verdade: as notas e os acordes agora tocam gravações de um violão
+  nylon (pacote "ClassicalGuitar-multisampled" de quartertone, Freesound, licença CC BY
+  4.0, via tonejs-instruments). Vêm junto com o app (cerca de 1,2 MB) e funcionam sem
+  internet; o crédito está em Configurações e em `public/sons/violao/CREDITOS.txt`.
+- Botão 🔊/🔇 para ligar e desligar o som: no cartão da Sessão de hoje e no canto da
+  linha do "‹ Estudar" em todo exercício. Vale na hora (inclusive o metrônomo) e o app
+  lembra a escolha.
+
 ## 1.15.0 — 18/12/2026
 
 - Notas no braço (Meu treinamento e Sessão de hoje): cada pergunta "Encontre a nota" diz
