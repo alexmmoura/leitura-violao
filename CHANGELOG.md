@@ -19,6 +19,13 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.18.1 — 19/12/2026
+
+- Notas no braço: sem o texto "Encontre a nota na … posição" em cima — a região
+  colorida do braço já mostra onde responder (o "🔥 Desafio" continua aparecendo).
+- O braço já abre na região da pergunta (7ª, 9ª, 12ª casa…), sem precisar arrastar.
+- Bolinhas das casas 3, 5, 7, 9, 12… bem mais claras no tema escuro.
+
 ## 1.18.0 — 19/12/2026
 
 - Telas de exercício mais limpas: o texto que explica cada exercício fica escondido

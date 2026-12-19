@@ -426,10 +426,10 @@ export default function TrainingSession(props: Props) {
         ? `Toque na corda ${question.constraints.requiredString}`
         : question.answerMode === 'all'
           ? 'Marque todos os locais e tecle Enter'
-          : hint
-            ? `Encontre a nota na ${hint}`
+          : hint || (win && question.kind === 'staff>fretboard')
+            ? '' // a região colorida do braço já mostra a posição: sem texto, mais espaço
             : 'Encontre a nota no braço';
-  const prompt = basePrompt && tag ? `${tag.label} · ${basePrompt}` : basePrompt;
+  const prompt = basePrompt && tag ? `${tag.label} · ${basePrompt}` : tag ? tag.label : basePrompt;
 
   // resultado em uma caixinha (verde ✔ / vermelha ✖ / ≈ região errada), sem palavra
   const badge = view ? (
@@ -462,7 +462,11 @@ export default function TrainingSession(props: Props) {
 
       <div className="train-main">
         <div className="train-stage" ref={stageRef}>
-          <div className="prompt">{prompt && <span className={`tag${isStaffQ ? ' is-staff' : ''}`}>{prompt}</span>}</div>
+          {prompt ? (
+            <div className="prompt"><span className={`tag${isStaffQ ? ' is-staff' : ''}`}>{prompt}</span></div>
+          ) : (
+            hint && <span className="sr-only">Encontre a nota na {hint}</span>
+          )}
           <Staff
             fifths={fifths}
             notes={staffNotes}

@@ -44,7 +44,7 @@
     --fret: #8d8273;
     --nut: #d8d2c6;
     --string: #b9ae9d;
-    --marker: #5c4f3d;
+    --marker: #e6dccb;
     --window: rgba(127, 176, 224, 0.2);
     --window-ext: rgba(127, 176, 224, 0.09);
     --required: rgba(226, 177, 85, 0.25);
@@ -71,7 +71,7 @@
   --fret: #8d8273;
   --nut: #d8d2c6;
   --string: #b9ae9d;
-  --marker: #5c4f3d;
+  --marker: #e6dccb;
   --window: rgba(127, 176, 224, 0.2);
   --window-ext: rgba(127, 176, 224, 0.09);
   --required: rgba(226, 177, 85, 0.25);
@@ -387,7 +387,7 @@ h2 { font-size: 1.15rem; margin: 22px 0 8px; }
   --fret: #e6e6e6;
   --nut: #ffffff;
   --string: #cfcfcf;
-  --marker: #3a3a3a;
+  --marker: #e4e4e4;
   --window: rgba(158, 197, 255, 0.22);
   --window-ext: rgba(158, 197, 255, 0.1);
 }
@@ -845,3 +845,5 @@ fieldset { border-radius: 16px; }
 .help-text > summary::-webkit-details-marker { display: none; }
 .help-text[open] > summary { color: inherit; }
 .help-text > p { margin: 4px 0 0; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

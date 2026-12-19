@@ -83,18 +83,27 @@ function Fretboard({ inst, settings, heat, window: win, marks = [], requiredStri
 
   const X = (x: number) => (settings.leftHanded ? W - x : x);
 
-  // braço mais largo que a tela: quando a janela da posição muda, desliza até ela
+  // braço mais largo que a tela: já abre na região da posição (sem precisar arrastar) e,
+  // quando a posição muda, desliza até ela
   const winMin = win && win.max >= win.min ? win.baseMin : null;
   const winMax = win && win.max >= win.min ? win.max : null;
+  const firstScroll = useRef(true);
   useEffect(() => {
-    const sc = scroller.current;
-    if (!sc || winMin === null || winMax === null || sc.scrollWidth <= sc.clientWidth + 1) return;
-    const k = sc.scrollWidth / W;
-    const a = X(fretX[winMin - 1]!) * k;
-    const b = X(fretX[winMax]!) * k;
-    const [lo, hi] = [Math.min(a, b) - 30, Math.max(a, b) + 30];
-    if (lo >= sc.scrollLeft && hi <= sc.scrollLeft + sc.clientWidth) return;
-    sc.scrollTo({ left: Math.max(0, (lo + hi) / 2 - sc.clientWidth / 2), behavior: 'smooth' });
+    if (winMin === null || winMax === null) return;
+    const go = () => {
+      const sc = scroller.current;
+      if (!sc || sc.scrollWidth <= sc.clientWidth + 1) return;
+      const k = sc.scrollWidth / W;
+      const a = X(winMin > 0 ? fretX[winMin - 1]! : 0) * k;
+      const b = X(fretX[Math.min(winMax, fretX.length - 1)]!) * k;
+      const [lo, hi] = [Math.min(a, b) - 30, Math.max(a, b) + 30];
+      const first = firstScroll.current;
+      firstScroll.current = false;
+      if (!first && lo >= sc.scrollLeft && hi <= sc.scrollLeft + sc.clientWidth) return;
+      sc.scrollTo({ left: Math.max(0, (lo + hi) / 2 - sc.clientWidth / 2), behavior: first ? 'auto' : 'smooth' });
+    };
+    const id = requestAnimationFrame(go);
+    return () => cancelAnimationFrame(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [winMin, winMax]);
   const gap = (BOTTOM - TOP) / (nStrings - 1);
