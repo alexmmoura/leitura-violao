@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import HelpText from './HelpText';
 import { buildCurriculum } from '../core/learning/curriculum';
 import { MASTERY_LABEL, MASTERY_ORDER, type MasteryState } from '../core/learning/model';
 import { SessionPlanner, type SlotKind } from '../core/learning/planner';
@@ -224,7 +225,7 @@ export default function MyTrainingPage({
     <section className="page">
       <header className="page-head">
         <h1>Meu treinamento</h1>
-        <p className="muted">Sessões montadas automaticamente: revisões no momento certo (FSRS), itens novos em ordem pedagógica e reforço do que você errou.</p>
+        <HelpText>Sessões montadas automaticamente: revisões no momento certo (FSRS), itens novos em ordem pedagógica e reforço do que você errou.</HelpText>
       </header>
 
       {!data || !overview ? (

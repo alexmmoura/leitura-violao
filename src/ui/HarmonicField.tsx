@@ -212,12 +212,15 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
 
   return (
     <div className="train-stage field-stage">
-      <div className="field-status muted small">
-        {units !== undefined && <span>Pergunta {count + 1} de {units} · </span>}
+      <div
+        className="field-status muted small"
+        title={`Passo ${FIELD_PATH.indexOf(step) + 1} de ${FIELD_PATH.length}. ${FIELD_PASS} certas em 10 passam para o próximo tom.`}
+      >
+        {units !== undefined && <span>{count + 1}/{units} · </span>}
         <span>
-          Passo {FIELD_PATH.indexOf(step) + 1}/{FIELD_PATH.length}: {stepLabel(step, naming)}
+          {stepLabel(step, naming)}
           {!forced && manual === null && score.total > 0 && FIELD_PATH.indexOf(step) === auto && (
-            <> · {score.right} de {score.total} certas ({FIELD_PASS} em 10 passam para o próximo tom)</>
+            <> · {score.right}/{score.total} certas</>
           )}
         </span>
       </div>

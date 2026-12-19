@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
+import HelpText from './HelpText';
 import { validLocations } from '../core/exercise/constraints';
 import { buildFretQuestion, generateFretQuestion } from '../core/exercise/fretQuestion';
 import { baseConstraints, buildQuestion, candidatePool, generateNoteQuestion, type NoteQuestionConfig } from '../core/exercise/noteQuestion';
@@ -164,7 +165,7 @@ export default function PracticePage({ settings }: { settings: Settings }) {
     <section className="page">
       <header className="page-head">
         <h1>Reconhecimento de notas</h1>
-        <p className="muted">Módulos A e B — da pauta para o braço e do braço para a pauta, com notas avulsas ou com as notas de uma escala.</p>
+        <HelpText>Módulos A e B — da pauta para o braço e do braço para a pauta, com notas avulsas ou com as notas de uma escala.</HelpText>
       </header>
 
       <div className="config-grid">

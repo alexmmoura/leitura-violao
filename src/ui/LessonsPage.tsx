@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import HelpText from './HelpText';
 import { audioContext } from '../audio/metronome';
 import { makeGuitar } from '../core/instrument/instrument';
 import { RHYTHM_LESSONS, rhythmLessonKc, SOLFEGE_KEYS, SOLFEGE_LESSON_COUNT, solfegeKc, solfegeLesson } from '../core/lessons/lessons';
@@ -59,7 +60,7 @@ export function SolfegeLessonsPage({ settings }: { settings: Settings }) {
       <section className="page">
         <header className="page-head">
           <h1>Solfejo</h1>
-          <p className="muted">Lições numeradas: começam com 2 notas e vão até a oitava inteira. Escolha a tonalidade.</p>
+          <HelpText>Lições numeradas: começam com 2 notas e vão até a oitava inteira. Escolha a tonalidade.</HelpText>
         </header>
         <div className="tool-list">
           {SOLFEGE_KEYS.map((k) => {
@@ -167,7 +168,7 @@ export function RhythmLessonsPage({ settings }: { settings: Settings }) {
       <section className="page">
         <header className="page-head">
           <h1>Leitura rítmica</h1>
-          <p className="muted">{RHYTHM_LESSONS.length} lições em ordem de dificuldade. Bata o ritmo no botão, na tecla Espaço ou tocando no violão.</p>
+          <HelpText>{RHYTHM_LESSONS.length} lições em ordem de dificuldade. Bata o ritmo no botão, na tecla Espaço ou tocando no violão.</HelpText>
         </header>
         <div className="lesson-grid is-rhythm">
           {RHYTHM_LESSONS.map((l) => (

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import HelpText from './HelpText';
 import { audioContext } from '../audio/metronome';
 import { randomSeed } from '../core/exercise/rng';
 import { makeGuitar } from '../core/instrument/instrument';
@@ -149,7 +150,7 @@ export default function ReadingPage({ settings, review, onReviewDone, presetSing
       {!focus && (
         <header className="page-head">
           <h1>{presetSing ? 'Solfejo' : 'Leitura de partituras'}</h1>
-          <p className="muted">Módulo D — frases originais geradas a cada tentativa. Na leitura à primeira vista, parar é o erro mais grave.</p>
+          <HelpText>Módulo D — frases originais geradas a cada tentativa. Na leitura à primeira vista, parar é o erro mais grave.</HelpText>
         </header>
       )}
       <ReviewBanner q={rq} naming={settings.naming} onExit={onReviewDone} />

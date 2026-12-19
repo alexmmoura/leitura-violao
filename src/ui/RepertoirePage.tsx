@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import HelpText from './HelpText';
 import { audioContext } from '../audio/metronome';
 import { makeGuitar } from '../core/instrument/instrument';
 import type { Melody } from '../core/melody/melody';
@@ -125,10 +126,10 @@ export default function RepertoirePage({ settings, review, onReviewDone }: { set
       {!focus && (
         <header className="page-head">
           <h1>Obras clássicas</h1>
-          <p className="muted">
+          <HelpText>
             Trechos de obras e canções em domínio público, do nível 1 ao 5. No modo automático, como no Anki, as obras que você lê bem voltam cada vez mais
             tarde e as que você erra voltam logo; quando você aprova a maior parte de um nível, o seguinte abre sozinho.
-          </p>
+          </HelpText>
         </header>
       )}
       <ReviewBanner q={rq} naming={settings.naming} onExit={onReviewDone} />

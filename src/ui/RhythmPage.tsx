@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import HelpText from './HelpText';
 import { useNextAction } from './nextAction';
 import { audioContext, eventToAudioTime, scheduleClicks, type ClickPlan } from '../audio/metronome';
 import { mic, useMicNotes, useMicStatus } from '../audio/microphone';
@@ -89,7 +90,7 @@ export default function RhythmPage({ settings, update, review, onReviewDone }: {
     <section className="page">
       <header className="page-head">
         <h1>Ritmo</h1>
-        <p className="muted">Módulo E — conte, reconheça e toque. Ritmo primeiro sem altura; a integração com as notas vem na leitura de melodias.</p>
+        <HelpText>Módulo E — conte, reconheça e toque. Ritmo primeiro sem altura; a integração com as notas vem na leitura de melodias.</HelpText>
       </header>
       <ReviewBanner q={rq} naming={settings.naming} onExit={onReviewDone} />
 

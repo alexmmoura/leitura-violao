@@ -19,6 +19,13 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.18.0 — 19/12/2026
+
+- Telas de exercício mais limpas: o texto que explica cada exercício fica escondido
+  em "ⓘ Como funciona" (toque para ver).
+- Campo harmônico: linha do topo curta ("1/7 · Dó maior · tríades · 2/5 certas").
+- Leitura de frases: avisos encurtados ("Leia a partitura inteira antes de começar.").
+
 ## 1.17.1 — 19/12/2026
 
 - Botão de avançar virou só a setinha "›" (em pé e deitado), e o 🔊 foi para o canto da

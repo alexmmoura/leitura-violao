@@ -479,7 +479,7 @@ export default function ReadingSession({ melody, mode, bpm, inst, settings, modu
           <button type="button" className="btn-primary" onClick={() => setBegun(true)}>
             ▶ Começar a ler
           </button>
-          <span className="muted small">Leia a partitura inteira antes. Ao começar, ela fica numa janela que acompanha a nota da vez, com o braço logo abaixo.</span>
+          <span className="muted small">Leia a partitura inteira antes de começar.</span>
         </div>
       )}
       <div ref={staffBox} className="reading-staff">
@@ -624,7 +624,7 @@ function OutcomeView({ o, notes, statuses, onContinue, continueLabel }: { o: Rea
           {o.evaluation.extras > 0 && ` · ${o.evaluation.extras} clique(s) a mais`}
         </p>
       )}
-      <p className="muted small">Digitação sugerida (dedos) agora aparece na pauta e no braço — é uma referência, não a única resposta.</p>
+      <p className="muted small">Os números são a digitação sugerida — só uma referência.</p>
       {onContinue && (
         <button type="button" className="btn-primary" onClick={onContinue}>
           {continueLabel ?? 'Continuar'}

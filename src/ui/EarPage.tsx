@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import HelpText from './HelpText';
 import { cadence, harmonic, melodic, playEvents, stopPlayback, type PlayEvent } from '../audio/player';
 import { randomSeed } from '../core/exercise/rng';
 import { DEGREE_LABEL, makeChordEarQuestion, makeDegreeQuestion, makeDictation, makeIntervalEarQuestion } from '../core/harmony/ear';
@@ -131,7 +132,7 @@ export default function EarPage({ settings, review, onReviewDone }: { settings: 
     <section className="page">
       <header className="page-head">
         <h1>Treinamento auditivo</h1>
-        <p className="muted">Módulo H — ouvir em contexto tonal, reconhecer intervalos e acordes, e escrever no braço o que você ouve.</p>
+        <HelpText>Módulo H — ouvir em contexto tonal, reconhecer intervalos e acordes, e escrever no braço o que você ouve.</HelpText>
       </header>
       <ReviewBanner q={rq} naming={settings.naming} onExit={onReviewDone} />
 

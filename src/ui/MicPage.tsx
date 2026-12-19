@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import HelpText from './HelpText';
 import { mic, useMicNotes, useMicStatus } from '../audio/microphone';
 import { suggestGate, type NoteEvent } from '../core/audio/tracker';
 import { STANDARD_TUNING } from '../core/instrument/instrument';
@@ -86,9 +87,9 @@ export default function MicPage({ settings, update }: { settings: Settings; upda
     <section className="page">
       <header className="page-head">
         <h1>Microfone e afinação</h1>
-        <p className="muted">
+        <HelpText>
           O áudio é analisado no seu computador e nunca é gravado nem enviado. O microfone só liga quando você pede e desliga sozinho após 5 minutos sem notas.
-        </p>
+        </HelpText>
       </header>
 
       <div className="actions">

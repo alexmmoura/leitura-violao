@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import HelpText from './HelpText';
 import { locationLabel } from '../core/exercise/explain';
 import type { NoteQuestion } from '../core/exercise/noteQuestion';
 import { buildPositionTest, evaluatePositionTest, PASS_ACCURACY, PASS_MEDIAN_MS, POSITION_TEST_SIZE, type PositionTestOutcome } from '../core/exercise/positionTest';
@@ -165,7 +166,7 @@ export default function PositionsPage({ settings }: { settings: Settings }) {
     <section className="page">
       <header className="page-head">
         <h1>Treinamento por posição</h1>
-        <p className="muted">Módulo C — mapa e teste de cada posição segundo o sistema de William Leavitt.</p>
+        <HelpText>Módulo C — mapa e teste de cada posição segundo o sistema de William Leavitt.</HelpText>
       </header>
 
       <div className="config-grid">

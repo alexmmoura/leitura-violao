@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import HelpText from './HelpText';
 import { createRng, randomSeed } from '../core/exercise/rng';
 import { locationLabel } from '../core/exercise/explain';
 import { locationsFor, makeGuitar, soundingAt, type FretLocation } from '../core/instrument/instrument';
@@ -196,7 +197,7 @@ export default function IntervalsPage({ settings, review, onReviewDone }: { sett
     <section className="page">
       <header className="page-head">
         <h1>Intervalos</h1>
-        <p className="muted">Módulo F — a qualidade depende da grafia: Dó–Ré♯ é 2ª aumentada; Dó–Mi♭ é 3ª menor.</p>
+        <HelpText>Módulo F — a qualidade depende da grafia: Dó–Ré♯ é 2ª aumentada; Dó–Mi♭ é 3ª menor.</HelpText>
       </header>
       <ReviewBanner q={rq} naming={settings.naming} onExit={onReviewDone} />
 

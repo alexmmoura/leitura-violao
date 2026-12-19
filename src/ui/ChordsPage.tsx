@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import HelpText from './HelpText';
 import { useNextAction } from './nextAction';
 import { mic, useMicNotes, useMicStatus } from '../audio/microphone';
 import { harmonic, melodic, playEvents } from '../audio/player';
@@ -147,7 +148,7 @@ export default function ChordsPage({ settings, review, onReviewDone }: { setting
     <section className="page">
       <header className="page-head">
         <h1>Acordes e harmonia</h1>
-        <p className="muted">Módulo G — campo harmônico de cada tom, e acordes no braço: o nome do acorde não é uma digitação, qualquer voicing válido é aceito e o app explica qual você fez.</p>
+        <HelpText>Módulo G — campo harmônico de cada tom, e acordes no braço: o nome do acorde não é uma digitação, qualquer voicing válido é aceito e o app explica qual você fez.</HelpText>
       </header>
       <ReviewBanner q={rq} naming={settings.naming} onExit={onReviewDone} />
       <div className="tabs" role="tablist">
