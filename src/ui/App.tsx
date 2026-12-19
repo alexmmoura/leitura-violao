@@ -18,6 +18,7 @@ import RepertoirePage from './RepertoirePage';
 import IntervalsPage from './IntervalsPage';
 import ChordsPage from './ChordsPage';
 import EarPage from './EarPage';
+import QuizPage from './QuizPage';
 import GuidePage from './GuidePage';
 import ScoresPage from './ScoresPage';
 import RepertoireShelfPage from './RepertoireShelfPage';
@@ -52,6 +53,7 @@ type PageId =
   | 'intervals'
   | 'chords'
   | 'ear'
+  | 'quiz'
   | 'stats'
   | 'mic'
   | 'settings';
@@ -112,8 +114,11 @@ const STUDY: { group: string; items: Entry[] }[] = [
     ],
   },
   {
-    group: 'Ouvido',
-    items: [{ id: 'ear', icon: '👂', title: 'Treinamento auditivo', about: 'Graus, intervalos, tipos de acorde e ditado melódico.' }],
+    group: 'Teoria e ouvido',
+    items: [
+      { id: 'quiz', icon: '❓', title: 'Perguntas rápidas', about: 'Figuras, acordes, graus e funções; ritmo, solfejo e progressões de ouvido.' },
+      { id: 'ear', icon: '👂', title: 'Treinamento auditivo', about: 'Graus, intervalos, tipos de acorde e ditado melódico.' },
+    ],
   },
 ];
 const MORE: Entry[] = [
@@ -276,6 +281,7 @@ export default function App() {
         {page === 'rhythmLessons' && <RhythmLessonsPage settings={settings} />}
         {page === 'intervals' && <IntervalsPage key={reviewKey('intervals')} settings={settings} {...reviewFor('intervals')} />}
         {page === 'chords' && <ChordsPage key={reviewKey('chords')} settings={settings} {...reviewFor('chords')} />}
+        {page === 'quiz' && <QuizPage settings={settings} />}
         {page === 'ear' && <EarPage key={reviewKey('ear')} settings={settings} {...reviewFor('ear')} />}
         {page === 'settings' && <SettingsPage settings={settings} update={update} />}
       </main>

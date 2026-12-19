@@ -36,6 +36,8 @@ import EarPage from './EarPage';
 import HarmonicField from './HarmonicField';
 import IntervalsPage from './IntervalsPage';
 import MyTrainingPage from './MyTrainingPage';
+import { QuizRun } from './QuizPage';
+import { QUIZ_KINDS } from '../core/quiz/quiz';
 import SoundToggle from './SoundToggle';
 import ReadingPage from './ReadingPage';
 import ReadingSession from './ReadingSession';
@@ -148,6 +150,8 @@ function detail(a: PlannedActivity, c: Context, s: DailyState): string {
       return `${a.units} ${a.units === 1 ? 'obra' : 'obras'} · nível ${s.repertoireLevel ?? c.repLevel}`;
     case 'field':
       return `${a.units} perguntas · ${stepLabel(FIELD_PATH[c.fieldLevel]!, 'latin')}`;
+    case 'quiz':
+      return `${a.units} perguntas · teoria e ouvido`;
     case 'intervals':
       return 'prática livre: nomear e achar intervalos';
     case 'chords':
@@ -371,6 +375,7 @@ export default function TodayPage({ settings, onExit }: { settings: Settings; on
 
       {current.id === 'notes' && <MyTrainingPage key="notes" settings={settings} autoStartMinutes={current.minutes} onFinished={() => finish('notes')} />}
       {current.id === 'field' && <HarmonicField key="field" inst={inst} settings={settings} units={current.units} onDone={() => finish('field')} />}
+      {current.id === 'quiz' && <QuizRun key="quiz" settings={settings} kinds={QUIZ_KINDS.map((k) => k.id)} count={current.units} onDone={() => finish('quiz')} />}
       {FREE_PRACTICE.has(current.id) && <FreeRun key={current.id} id={current.id} settings={settings} minutes={current.minutes} onDone={() => finish(current.id)} />}
       {current.id === 'reviews' && <ReviewsRun settings={settings} ids={ctx.reviewIds} onDone={() => finish('reviews')} />}
       {current.id === 'reading' && (

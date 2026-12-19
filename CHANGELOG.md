@@ -19,6 +19,14 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.19.0 — 19/12/2026
+
+- Novo: **Perguntas rápidas** (Estudar → Teoria e ouvido), numa tela limpa: enunciado, opções, "Verificar"/"Continuar" embaixo e 🔊 para ouvir de novo.
+  - Teoria: figuras e pausas, acorde pelas notas, grau no campo harmônico e função do grau.
+  - Ouvido: ritmo, solfejo, tipo de acorde, grau e função do acorde depois da cadência, progressões e cadências.
+  - Liga e desliga cada tipo; com o som desligado, as de ouvido são puladas (e uma pergunta de ouvido em andamento vira de teoria).
+- A Sessão de hoje ganhou a etapa "Teoria e ouvido" com essas perguntas.
+
 ## 1.18.1 — 19/12/2026
 
 - Notas no braço: sem o texto "Encontre a nota na … posição" em cima — a região

@@ -8,9 +8,9 @@ import type { ModuleKey } from '../learning/kinds';
  * têm nada a fazer hoje (sem revisões vencidas, todas as lições feitas) saem e o
  * tempo delas vai para as outras.
  */
-export type ActivityId = 'notes' | 'reviews' | 'reading' | 'repertoire' | 'rhythm' | 'field' | 'intervals' | 'chords' | 'ear';
+export type ActivityId = 'notes' | 'reviews' | 'reading' | 'repertoire' | 'rhythm' | 'field' | 'quiz' | 'intervals' | 'chords' | 'ear';
 
-export const ACTIVITY_ORDER: readonly ActivityId[] = ['notes', 'reviews', 'field', 'reading', 'rhythm', 'repertoire', 'intervals', 'chords', 'ear'];
+export const ACTIVITY_ORDER: readonly ActivityId[] = ['notes', 'reviews', 'field', 'quiz', 'reading', 'rhythm', 'repertoire', 'intervals', 'chords', 'ear'];
 
 /**
  * Atividades que começam DESLIGADAS (o usuário liga em "Editar" e pode guardar como
@@ -27,14 +27,15 @@ export const ACTIVITY_LABEL: Readonly<Record<ActivityId, string>> = {
   rhythm: 'Leitura rítmica',
   repertoire: 'Obra clássica',
   field: 'Campo harmônico',
+  quiz: 'Teoria e ouvido',
   intervals: 'Intervalos',
   chords: 'Acordes no braço',
   ear: 'Treino de ouvido',
 };
 
-const WEIGHT: Readonly<Record<ActivityId, number>> = { notes: 4, reviews: 2, field: 1.5, reading: 2, rhythm: 1.5, repertoire: 2, intervals: 1.5, chords: 1.5, ear: 1.5 };
+const WEIGHT: Readonly<Record<ActivityId, number>> = { notes: 4, reviews: 2, field: 1.5, quiz: 1.5, reading: 2, rhythm: 1.5, repertoire: 2, intervals: 1.5, chords: 1.5, ear: 1.5 };
 /** Minutos estimados por unidade (frase, lição, obra, item de revisão). */
-const UNIT_MIN: Readonly<Partial<Record<ActivityId, number>>> = { reviews: 0.5, field: 0.3, reading: 2, rhythm: 2, repertoire: 4 };
+const UNIT_MIN: Readonly<Partial<Record<ActivityId, number>>> = { reviews: 0.5, field: 0.3, quiz: 0.3, reading: 2, rhythm: 2, repertoire: 4 };
 
 export const DAILY_DURATIONS = [5, 10, 15, 20, 30, 45] as const;
 
@@ -58,7 +59,7 @@ export interface PlannedActivity {
 
 /** Atividades que fazem sentido hoje (as demais ficam de fora mesmo se ligadas). */
 export function availableActivities(i: DailyInputs): Set<ActivityId> {
-  const s = new Set<ActivityId>(['notes', 'field', 'reading', 'repertoire', 'intervals', 'chords', 'ear']);
+  const s = new Set<ActivityId>(['notes', 'field', 'quiz', 'reading', 'repertoire', 'intervals', 'chords', 'ear']);
   if (i.otherDue.some((d) => d.count > 0)) s.add('reviews');
   if (i.nextRhythmLesson !== null) s.add('rhythm');
   return s;
