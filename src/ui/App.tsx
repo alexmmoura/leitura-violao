@@ -8,6 +8,7 @@ import { useSettings } from '../data/settings';
 import { setSoundOn } from '../audio/metronome';
 import { loadGuitar } from '../audio/player';
 import SoundToggle from './SoundToggle';
+import NextButton from './NextButton';
 import MyTrainingPage from './MyTrainingPage';
 import PositionsPage from './PositionsPage';
 import PracticePage from './PracticePage';
@@ -245,7 +246,10 @@ export default function App() {
               <span aria-hidden>‹</span> {TABS.find((t) => t.id === activeTab)!.label}
               <span className="back-title">{titleOf(page)}</span>
             </button>
-            <SoundToggle on={settings.soundOn} onChange={(soundOn) => update({ soundOn })} />
+            <div className="back-tools">
+              <SoundToggle on={settings.soundOn} onChange={(soundOn) => update({ soundOn })} />
+              <NextButton />
+            </div>
           </div>
         )}
         {page === 'home' && (

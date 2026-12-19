@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useNextAction } from './nextAction';
 import { explainQuestion, locationLabel, staffPlace } from '../core/exercise/explain';
 import { effectivePitch, evaluateStaffAnswer, type FretQuestion, type StaffAnswer } from '../core/exercise/fretQuestion';
 import { targetOf, type NoteQuestion } from '../core/exercise/noteQuestion';
@@ -147,6 +148,7 @@ export default function TrainingSession(props: Props) {
   const next = useCallback(() => {
     if (!advance(question, results.length, results[results.length - 1])) exit(true);
   }, [advance, question, results, exit]);
+  useNextAction(view && !finished ? next : null);
 
   const onRendered = useCallback(() => {
     shownAt.current = performance.now();

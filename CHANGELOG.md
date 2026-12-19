@@ -19,6 +19,13 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.17.0 — 19/12/2026
+
+- Botão "Próxima ›" fixo ao lado do 🔊, na linha do "‹ Estudar": aparece do início ao
+  fim de cada exercício (notas, frases, campo harmônico, acordes, ritmo, obras) e acende
+  assim que dá para avançar — não precisa mais rolar até o fim da tela. Deitado, vira só
+  "›" para não cobrir o enunciado.
+
 ## 1.16.0 — 19/12/2026
 
 - Som de violão de verdade: as notas e os acordes agora tocam gravações de um violão

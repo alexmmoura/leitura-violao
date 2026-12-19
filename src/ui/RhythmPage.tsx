@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNextAction } from './nextAction';
 import { audioContext, eventToAudioTime, scheduleClicks, type ClickPlan } from '../audio/metronome';
 import { mic, useMicNotes, useMicStatus } from '../audio/microphone';
 import { randomSeed } from '../core/exercise/rng';
@@ -252,6 +253,7 @@ export function Execution({
     setPhase('idle');
     setResult(null);
   };
+  useNextAction(phase === 'done' ? next : null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -453,6 +455,7 @@ function Recognition({ level, meter, force, onNext }: { level: number; meter: Me
     setAnswer(null);
     shownAt.current = performance.now();
   };
+  useNextAction(answer ? next : null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

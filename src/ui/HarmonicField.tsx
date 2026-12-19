@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNextAction } from './nextAction';
 import { harmonic, playEvents } from '../audio/player';
 import { createRng, randomSeed } from '../core/exercise/rng';
 import {
@@ -149,6 +150,8 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
   const voicing = useMemo(() => (q ? (q.voicing.length ? q.voicing : fieldVoicing(q.target.chord, inst, createRng(1))) : []), [q, inst]);
   const play = () => void playEvents(harmonic(voicing.map((l) => soundingAt(l, inst)).sort((a, b) => a - b)), settings.aRef);
 
+  const goNextRef = useRef<() => void>(() => undefined);
+  useNextAction(choice !== null || clicked !== null ? () => goNextRef.current() : null);
   if (!attempts || !q) return <p className="muted">Preparando o campo harmônico…</p>;
 
   const step = q.step;
@@ -182,6 +185,7 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
     setCount((n) => n + 1);
     nextQuestion(manual ?? (attempts ? fieldLevel(attempts) : 0), q.target.degree);
   };
+  goNextRef.current = goNext;
 
   const roman = DEGREE_ROMAN[step.key.mode][q.target.degree]!;
   const score = stepScore(attempts, step);

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useNextAction } from './nextAction';
 import { mic, useMicNotes, useMicStatus } from '../audio/microphone';
 import { harmonic, melodic, playEvents } from '../audio/player';
 import { createRng, randomSeed, type Rng } from '../core/exercise/rng';
@@ -233,6 +234,7 @@ function Build({ inst, settings, force, onNext }: { inst: Inst; settings: Settin
     }
   };
   const next = () => (onNext ? onNext() : generate());
+  useNextAction(ev ? next : null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(generate, [family, askInv, typeAsk, inst]);
   useEffect(() => {
@@ -382,6 +384,7 @@ function Identify({ inst, settings, force, onNext }: { inst: Inst; settings: Set
     setPick({ chord: null, inv: null });
     setDone(null);
   };
+  useNextAction(done !== null ? next : null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(next, [family, inst]);
 
@@ -517,6 +520,7 @@ function Leading({ inst, settings, onNext }: { inst: Inst; settings: Settings; o
 
   const prev = history[history.length - 1]!;
   const target = prog[step];
+  useNextAction(!target && onNext ? onNext : null, 'Próxima revisão');
   const confirm = () => {
     if (!target) return;
     const ev = evaluateVoicing(sel.locs, { chord: target, strings }, inst);
