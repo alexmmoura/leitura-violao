@@ -18,6 +18,7 @@ import type { Settings } from '../data/settings';
 import { secs } from './format';
 import Fretboard, { type Mark } from './Fretboard';
 import Staff, { type StaffNote } from './Staff';
+import { MicStart } from './MicStart';
 
 /**
  * Executor de sessões de treino — usado pelo Módulo A/B (prática bidirecional)
@@ -532,9 +533,7 @@ export default function TrainingSession(props: Props) {
                   <button type="button" className="btn-ghost" onClick={() => mic.stop()}>Voltar ao clique</button>
                 </>
               ) : (
-                <button type="button" onClick={() => void mic.start(settings.micDeviceId || undefined)}>
-                  🎤 Responder tocando no violão
-                </button>
+                <MicStart onStart={() => void mic.start(settings.micDeviceId || undefined)}>🎤 Responder tocando no violão</MicStart>
               )}
               {micState.error && <span className="warn small">{micState.error}</span>}
             </div>

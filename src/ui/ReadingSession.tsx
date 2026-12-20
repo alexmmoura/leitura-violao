@@ -20,6 +20,7 @@ import type { NoteEvent } from '../core/audio/tracker';
 import { useMidiLocations } from '../audio/midiInput';
 import MelodyStaff, { type EventMark } from './MelodyStaff';
 import { melodic, playEvents } from '../audio/player';
+import { MicStart } from './MicStart';
 
 /**
  * Sessão de leitura de uma frase — Módulo D (§6.4) e métricas de C3 (§11.4).
@@ -446,9 +447,9 @@ export default function ReadingSession({ melody, mode, bpm, inst, settings, modu
               <button type="button" className="btn-ghost" onClick={() => mic.stop()}>Desligar microfone</button>
             </>
           ) : (
-            <button type="button" onClick={() => void mic.start(settings.micDeviceId || undefined)}>
+            <MicStart onStart={() => void mic.start(settings.micDeviceId || undefined)}>
               🎤 {sing ? 'Cantar a frase (solfejo, microfone)' : 'Ler tocando no violão (microfone)'}
-            </button>
+            </MicStart>
           )}
           {notes[0] && (
             <button

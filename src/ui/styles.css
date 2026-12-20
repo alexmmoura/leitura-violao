@@ -907,3 +907,7 @@ fieldset { border-radius: 16px; }
   .quiz-go { padding: 10px 20px; }
   .quiz-listen { width: 44px; height: 44px; }
 }
+
+/* ligar o microfone pede dois toques; o botão fica afastado do braço para não pegar toque escapado */
+.mic-toggle:has(> .mic-start) { margin-top: 14px; }
+.mic-start.is-armed { border-color: var(--accent); color: var(--accent); }

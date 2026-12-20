@@ -34,6 +34,7 @@ import type { Settings } from '../data/settings';
 import RhythmStaff from './RhythmStaff';
 import { ReviewBanner, useReviewQueue, type ReviewProps } from './review';
 import type { RecognitionForce } from '../core/rhythm/rhythm';
+import { MicStart } from './MicStart';
 
 /**
  * Módulo E — leitura rítmica (versão básica da Fase 2): execução com metrônomo
@@ -303,7 +304,7 @@ export function Execution({
             <button type="button" className="btn-ghost" onClick={() => mic.stop()}>Voltar ao teclado</button>
           </>
         ) : (
-          <button type="button" onClick={() => void mic.start(micDeviceId || undefined)}>🎤 Tocar no violão em vez do teclado</button>
+          <MicStart onStart={() => void mic.start(micDeviceId || undefined)}>🎤 Tocar no violão em vez do teclado</MicStart>
         )}
       </div>
       <button

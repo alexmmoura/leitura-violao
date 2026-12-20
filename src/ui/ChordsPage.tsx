@@ -28,6 +28,7 @@ import type { Settings } from '../data/settings';
 import Fretboard, { type Mark } from './Fretboard';
 import HarmonicField from './HarmonicField';
 import Staff from './Staff';
+import { MicStart } from './MicStart';
 import { ReviewBanner, useReviewQueue, type ReviewProps } from './review';
 
 /**
@@ -320,7 +321,7 @@ function Build({ inst, settings, force, onNext }: { inst: Inst; settings: Settin
               <button type="button" className="btn-ghost" onClick={() => mic.stop()}>Desligar</button>
             </>
           ) : (
-            <button type="button" onClick={() => void mic.start(settings.micDeviceId || undefined)}>🎤 Tocar arpejado no violão</button>
+            <MicStart onStart={() => void mic.start(settings.micDeviceId || undefined)}>🎤 Tocar arpejado no violão</MicStart>
           )}
         </div>
       )}
