@@ -116,7 +116,7 @@ const STUDY: { group: string; items: Entry[] }[] = [
   {
     group: 'Teoria e ouvido',
     items: [
-      { id: 'quiz', icon: '❓', title: 'Perguntas rápidas', about: 'Figuras, acordes, graus e funções; ritmo, solfejo e progressões de ouvido.' },
+      { id: 'quiz', icon: '❓', title: 'Perguntas rápidas', about: 'Figuras, acordes, graus e nomes dos graus; ritmo, solfejo e progressões de ouvido.' },
       { id: 'ear', icon: '👂', title: 'Treinamento auditivo', about: 'Graus, intervalos, tipos de acorde e ditado melódico.' },
     ],
   },

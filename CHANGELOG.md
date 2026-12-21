@@ -22,6 +22,7 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 ## 1.19.2 — 21/12/2026
 
 - Tom e acorde agora usam o mesmo jeito de escrever: o tom também vai em letras, como as cifras ("O acorde A♭7M é qual grau no campo harmônico de A♭ maior?"). Vale para as Perguntas rápidas e o Campo harmônico.
+- Correção de teoria nas Perguntas rápidas: "Função do grau" virou **Nome do grau** (tônica, supertônica, mediante, subdominante, dominante, superdominante, sensível). Antes a pergunta falava em "função", mas função harmônica é outra coisa (o IIm tem função de subdominante, como o Campo harmônico ensina), e as duas telas se contradiziam. O mesmo na versão de ouvido.
 
 ## 1.19.1 — 20/12/2026
 

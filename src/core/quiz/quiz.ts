@@ -32,12 +32,12 @@ export const QUIZ_KINDS: readonly QuizKindInfo[] = [
   { id: 'figure', title: 'Figuras e pausas', about: 'Nome da figura desenhada', sound: false },
   { id: 'chord-notes', title: 'Acorde pelas notas', about: 'Qual cifra tem estas notas', sound: false },
   { id: 'field-degree', title: 'Grau no campo harmônico', about: 'Acorde → grau (I a VII)', sound: false },
-  { id: 'field-name', title: 'Função do grau', about: 'Tônica, subdominante, dominante…', sound: false },
+  { id: 'field-name', title: 'Nome do grau', about: 'Tônica, supertônica, mediante…', sound: false },
   { id: 'ear-rhythm', title: 'Ritmo de ouvido', about: 'Qual ritmo tocou', sound: true },
   { id: 'ear-melody', title: 'Solfejo de ouvido', about: 'Qual melodia tocou', sound: true },
   { id: 'ear-chord', title: 'Tipo de acorde', about: 'Maior, menor, com 7…', sound: true },
   { id: 'ear-degree', title: 'Grau do acorde', about: 'Depois da cadência, qual grau', sound: true },
-  { id: 'ear-name', title: 'Função do acorde', about: 'Depois da cadência, qual função', sound: true },
+  { id: 'ear-name', title: 'Nome do grau de ouvido', about: 'Depois da cadência, qual o nome do grau', sound: true },
   { id: 'ear-progression', title: 'Progressões e cadências', about: 'Qual sequência de acordes tocou', sound: true },
 ];
 
@@ -206,7 +206,7 @@ function fieldQuestion(rng: Rng, kind: 'field-degree' | 'field-name', _naming: N
   const where = `no campo harmônico de ${keyName(key)}`;
   return {
     kind,
-    prompt: kind === 'field-degree' ? `O acorde ${sym} é qual grau ${where}?` : `O acorde ${sym} tem qual função ${where}?`,
+    prompt: kind === 'field-degree' ? `O acorde ${sym} é qual grau ${where}?` : `Qual o nome do grau do acorde ${sym} ${where}?`,
     options: options.map((d) => ({ text: kind === 'field-degree' ? DEGREE_ROMAN.major[d]! : DEGREE_NAMES[d]! })),
     answer,
     layout: kind === 'field-degree' ? 'grid' : 'list',
@@ -361,7 +361,7 @@ function earDegreeQuestion(rng: Rng, kind: 'ear-degree' | 'ear-name'): QuizQuest
   const { options, answer } = arrange(rng, degree, wrong, (d) => d);
   return {
     kind,
-    prompt: kind === 'ear-degree' ? 'Depois da cadência, qual o grau do acorde que você escutou?' : 'Depois da cadência, qual a função do acorde que você escutou?',
+    prompt: kind === 'ear-degree' ? 'Depois da cadência, qual o grau do acorde que você escutou?' : 'Depois da cadência, qual o nome do grau do acorde que você escutou?',
     options: options.map((d) => ({ text: kind === 'ear-degree' ? DEGREE_ROMAN.major[d]! : DEGREE_NAMES[d]! })),
     answer,
     layout: 'list',
