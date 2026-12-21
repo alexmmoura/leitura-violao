@@ -195,7 +195,7 @@ function chordNotesQuestion(rng: Rng): QuizQuestion {
   };
 }
 
-function fieldQuestion(rng: Rng, kind: 'field-degree' | 'field-name', naming: Naming): QuizQuestion {
+function fieldQuestion(rng: Rng, kind: 'field-degree' | 'field-name', _naming: Naming): QuizQuestion {
   const key: FieldKey = { tonic: rng.pick(MAJOR_TONICS), mode: 'major' };
   const family = rng.pick([3, 4] as FieldFamily[]);
   const chords = fieldChords(key, family);
@@ -203,7 +203,7 @@ function fieldQuestion(rng: Rng, kind: 'field-degree' | 'field-name', naming: Na
   const sym = chordSymbol(chords[degree]!.chord);
   const wrong = shuffle(rng, [0, 1, 2, 3, 4, 5, 6].filter((d) => d !== degree)).slice(0, 3);
   const { options, answer } = arrange(rng, degree, wrong, kind === 'field-degree' ? (d) => d : undefined);
-  const where = `no campo harmônico de ${keyName(key, naming)}`;
+  const where = `no campo harmônico de ${keyName(key)}`;
   return {
     kind,
     prompt: kind === 'field-degree' ? `O acorde ${sym} é qual grau ${where}?` : `O acorde ${sym} tem qual função ${where}?`,

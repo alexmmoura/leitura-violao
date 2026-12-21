@@ -88,7 +88,7 @@ export function MiniTab({ voicing, inst }: { voicing: readonly FretLocation[]; i
 
 function FieldRow({ q, naming, show }: { q: FieldQuestion; naming: Naming; show: boolean }) {
   return (
-    <div className="field-row" aria-label={`Campo harmônico de ${keyName(q.step.key, naming)}`}>
+    <div className="field-row" aria-label={`Campo harmônico de ${keyName(q.step.key)}`}>
       {q.field.map((f) => (
         <span key={f.degree} className={`field-cell${show && f === q.target ? ' is-target' : ''}`}>
           <span className="field-degree">{f.label}</span>
@@ -155,7 +155,7 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
   if (!attempts || !q) return <p className="muted">Preparando o campo harmônico…</p>;
 
   const step = q.step;
-  const key = keyName(step.key, naming);
+  const key = keyName(step.key);
   const answered = choice !== null || clicked !== null;
   const right =
     q.type === 'chord>degree'

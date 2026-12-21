@@ -19,7 +19,7 @@ describe('campo harmônico', () => {
     const fsm = step('campo:F♯m:3');
     expect(fieldChords(fsm.key, 3).map((c) => chordSymbol(c.chord))).toEqual(['F♯m', 'G♯°', 'A', 'Bm', 'C♯m', 'D', 'E']);
     expect(fieldChords(fsm.key, 3).map((c) => c.label)).toEqual(['Im', 'II°', '♭III', 'IVm', 'Vm', '♭VI', '♭VII']);
-    expect(keyName(fsm.key)).toBe('Fá♯ menor');
+    expect(keyName(fsm.key)).toBe('F♯ menor');
   });
 
   it('caminho: ids únicos e começa em Dó maior com tríades', () => {

@@ -32,7 +32,7 @@ describe('perguntas de teoria e ouvido', () => {
   it('grau no campo: F♯m em Mi maior é o II', () => {
     for (let seed = 1; seed < 5000; seed++) {
       const q = makeQuizQuestion('field-degree', seed);
-      if (q.prompt.startsWith('O acorde F♯m ') && q.prompt.includes('Mi maior')) {
+      if (q.prompt.startsWith('O acorde F♯m ') && q.prompt.includes('E maior')) {
         expect(q.options[q.answer]).toEqual({ text: 'II' });
         return;
       }

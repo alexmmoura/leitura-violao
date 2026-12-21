@@ -2,7 +2,7 @@ import { soundingAt, type FretLocation, type Instrument } from '../instrument/in
 import type { Rng } from '../exercise/rng';
 import { chordSymbol, chordTones, type Chord, type ChordQuality } from '../theory/chords';
 import { parseIntervalCode, transpose } from '../theory/intervals';
-import { alterSymbol, letterName, pitchClass, spelledToMidi, type Naming, type SpelledPitch } from '../theory/pitch';
+import { alterSymbol, pitchClass, spelledToMidi, type Naming, type SpelledPitch } from '../theory/pitch';
 import { cagedShapes } from './caged';
 import { enumerateVoicings, evaluateVoicing } from './voicing';
 
@@ -68,8 +68,9 @@ export function fieldChords(key: FieldKey, family: FieldFamily): FieldChord[] {
   });
 }
 
-export function keyName(key: FieldKey, naming: Naming = 'latin'): string {
-  const n = `${letterName(key.tonic.letter, naming)}${alterSymbol(key.tonic.alter)}`;
+/** Nome do tom em letras, como as cifras ao lado dele: "A♭ maior", "F♯ menor". */
+export function keyName(key: FieldKey): string {
+  const n = `${key.tonic.letter}${alterSymbol(key.tonic.alter)}`;
   return `${n} ${key.mode === 'major' ? 'maior' : 'menor'}`;
 }
 
@@ -107,8 +108,8 @@ export function parseFieldKc(id: string): FieldStep | null {
   return FIELD_PATH.find((s) => fieldKc(s) === id) ?? null;
 }
 
-export function stepLabel(s: FieldStep, naming: Naming = 'latin'): string {
-  return `${keyName(s.key, naming)} · ${s.family === 3 ? 'tríades' : 'tétrades'}`;
+export function stepLabel(s: FieldStep, _naming?: Naming): string {
+  return `${keyName(s.key)} · ${s.family === 3 ? 'tríades' : 'tétrades'}`;
 }
 
 export interface FieldAttempt {

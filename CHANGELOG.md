@@ -19,6 +19,10 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.19.2 — 21/12/2026
+
+- Tom e acorde agora usam o mesmo jeito de escrever: o tom também vai em letras, como as cifras ("O acorde A♭7M é qual grau no campo harmônico de A♭ maior?"). Vale para as Perguntas rápidas e o Campo harmônico.
+
 ## 1.19.1 — 20/12/2026
 
 - O botão 🎤 que liga o microfone (embaixo do braço e nos outros exercícios) agora pede dois toques: o primeiro mostra "Toque de novo para ligar", que some sozinho em 3 s. Ficou também um pouco mais longe do braço, para um toque escapado não ligar o microfone sem querer.
