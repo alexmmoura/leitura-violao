@@ -151,6 +151,11 @@ export class LearningModel {
     return !!item.card && new Date(item.card.dueAt).getTime() <= now;
   }
 
+  /** Já praticado no dia (local) de `now`: outra tentativa hoje não muda mais o FSRS. */
+  practicedToday(item: ItemState, now: number): boolean {
+    return item.stats.lastTs > 0 && new Date(item.stats.lastTs).toDateString() === new Date(now).toDateString();
+  }
+
   /**
    * Estado de domínio — especificação §11.2 (nunca "dominado" após um acerto).
    *

@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import HelpText from './HelpText';
 import { audioContext } from '../audio/metronome';
 import { makeGuitar } from '../core/instrument/instrument';
 import type { Melody } from '../core/melody/melody';
-import { LEVEL_INFO, LEVELS, loadAcervo, isGuitarOriginal, pieceById, PIECES, type Level, type Piece } from '../core/repertoire/pieces';
+import { LEVEL_INFO, LEVELS, isGuitarOriginal, pieceById, PIECES, type Level, type Piece } from '../core/repertoire/pieces';
 import { autoLevel, levelUpNeed, nextPiece, PICK_REASON_LABEL, PIECE_STATUS_LABEL, pieceStates, type PickReason, type PieceState } from '../core/repertoire/progression';
 import { isCompound, meterLabel } from '../core/rhythm/rhythm';
 import { keyLabel } from '../core/theory/keySignature';
@@ -12,6 +12,7 @@ import type { Settings } from '../data/settings';
 import ReadingModeFieldset, { DEFAULT_READING_OPTIONS, type ReadingOptions } from './ReadingControls';
 import { pieceMelody, rememberPosition } from './pieceMelody';
 import ReadingSession from './ReadingSession';
+import { usePieces } from './usePieces';
 import { ReviewBanner, useReviewQueue, type ReviewProps } from './review';
 
 /**
@@ -69,18 +70,9 @@ export default function RepertoirePage({ settings, review, onReviewDone }: { set
   const [error, setError] = useState<string | null>(null);
   const [showConfig, setShowConfig] = useState(false);
   const rq = useReviewQueue(review);
-  // obras escritas à mão já de saída; o acervo baixado (quase 2 mil) chega logo depois
-  const [extra, setExtra] = useState<Piece[]>([]);
-  useEffect(() => {
-    let alive = true;
-    loadAcervo()
-      .then((xs) => alive && setExtra(xs))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
-  const all = useMemo(() => [...PIECES, ...extra], [extra]);
+  const { pieces: all } = usePieces();
+  /** Obras que já apareceram nesta prática (tocadas ou puladas): não voltam em seguida. */
+  const shownPieces = useRef<string[]>([]);
   const [listLevel, setListLevel] = useState<Level | null>(null);
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState(30);
@@ -93,7 +85,7 @@ export default function RepertoirePage({ settings, review, onReviewDone }: { set
   const level = choice === 'auto' ? autoLevel(states) : choice;
   const here = states.filter((s) => s.piece.level === level);
   const passedHere = here.filter((s) => s.passed).length;
-  const preview = nextPiece(states, choice, run?.piece.id);
+  const preview = nextPiece(states, choice, shownPieces.current);
 
   const play = (piece: Piece, reason: Reason) => {
     if (opts.mode !== 'static') void audioContext().resume();
@@ -102,6 +94,7 @@ export default function RepertoirePage({ settings, review, onReviewDone }: { set
       setShowConfig(false);
       const melody = pieceMelody(piece, inst);
       rememberPosition(melody);
+      shownPieces.current = [...shownPieces.current.filter((id) => id !== piece.id), piece.id];
       setRun({ piece, melody, reason, key: Date.now() });
       window.scrollTo(0, 0);
     } catch (e) {
@@ -109,13 +102,13 @@ export default function RepertoirePage({ settings, review, onReviewDone }: { set
     }
   };
 
-  const playNext = (avoid?: string) => {
+  const playNext = () => {
     // revisões vindas de "Meu treinamento" têm prioridade
     if (rq.active && rq.current) {
-      const p = pieceById(rq.current.slice('repertorio:'.length), extra);
+      const p = pieceById(rq.current.slice('repertorio:'.length), all);
       if (p) return play(p, 'review');
     }
-    const pick = nextPiece(states, choice, avoid);
+    const pick = nextPiece(states, choice, shownPieces.current);
     if (pick) play(pick.piece, pick.reason);
   };
 
@@ -142,7 +135,7 @@ export default function RepertoirePage({ settings, review, onReviewDone }: { set
             {MODE_SHORT[opts.mode]}
           </span>
           <button type="button" className="btn-ghost" onClick={() => setShowConfig(true)}>⚙ Opções</button>
-          <button type="button" className="btn-primary" onClick={() => playNext(run.piece.id)}>Próxima obra</button>
+          <button type="button" className="btn-primary" onClick={playNext}>Próxima obra</button>
         </div>
       )}
 
@@ -175,7 +168,7 @@ export default function RepertoirePage({ settings, review, onReviewDone }: { set
           </div>
 
           <div className="actions">
-            <button type="button" className="btn-primary" disabled={!preview && !rq.active} onClick={() => playNext(run?.piece.id)}>
+            <button type="button" className="btn-primary" disabled={!preview && !rq.active} onClick={playNext}>
               {run ? 'Próxima obra' : 'Começar'}
             </button>
             {run && <button type="button" className="btn-ghost" onClick={() => setShowConfig(false)}>Fechar opções</button>}
@@ -207,7 +200,7 @@ export default function RepertoirePage({ settings, review, onReviewDone }: { set
             if (rq.active) {
               rq.advance();
               setRun(null);
-            } else playNext(run.piece.id);
+            } else playNext();
           }}
           continueLabel={rq.active ? 'Próxima revisão' : 'Próxima obra'}
         />
@@ -279,7 +272,7 @@ export default function RepertoirePage({ settings, review, onReviewDone }: { set
             );
           })()}
           <p className="muted small">
-            {all.length} obras: {PIECES.length} trechos famosos escritos à mão; {extra.length - guitarCount + 1} melodias baixadas do corpus aberto do music21 (corais de Bach;
+            {all.length} obras: {PIECES.length} trechos famosos escritos à mão; {all.length - PIECES.length - guitarCount + 1} melodias baixadas do corpus aberto do music21 (corais de Bach;
             O'Neill's Music of Ireland; Ryan's Mammoth Collection, 1883), em domínio público, com as tonalidades difíceis transpostas para o violão; e{' '}
             {guitarCount - 1} obras originais de violão (Sor, Giuliani, Carcassi, Aguado, Carulli, Coste, Mertz, Tárrega e outros, todos mortos há mais de 70 anos) nas
             edições livres do <a href="https://www.mutopiaproject.org" target="_blank" rel="noreferrer">Mutopia Project</a>, na tonalidade original. Delas fica a

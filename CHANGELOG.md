@@ -25,6 +25,9 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
   - A região fica colorida no braço, que já abre nela. Nota certa fora da região fica amarela.
   - Partitura que já traz corda e casa segue a digitação dela; obra que não cabe em nenhuma posição continua no braço inteiro.
 - As frases de Leitura de partituras com posição fixa também mostram a região colorida no braço.
+- Conserto: a mesma obra clássica se repetia várias vezes seguidas quando a leitura ia mal. Agora cada obra aparece no máximo uma vez por dia (a que foi mal volta no dia seguinte), e "Próxima obra" não traz de volta as que você pulou.
+- Versões do mesmo coral ou da mesma canção não vêm mais uma perto da outra.
+- A obra da Sessão de hoje agora sai do acervo inteiro (mais de 2 mil), não só das 22 escritas à mão.
 
 ## 1.19.2 — 21/12/2026
 

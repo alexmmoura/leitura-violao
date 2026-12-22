@@ -39,6 +39,7 @@ import { QuizRun } from './QuizPage';
 import { QUIZ_KINDS } from '../core/quiz/quiz';
 import SoundToggle from './SoundToggle';
 import ReadingPage from './ReadingPage';
+import { usePieces } from './usePieces';
 import { pieceMelody, rememberPosition } from './pieceMelody';
 import ReadingSession from './ReadingSession';
 import RepertoirePage from './RepertoirePage';
@@ -101,7 +102,7 @@ interface Context {
   week: { streak: number; questions: number; accuracy: number | null };
 }
 
-function buildContext(data: LearningData, settings: Settings): Context {
+function buildContext(data: LearningData, settings: Settings, pieces: readonly Piece[]): Context {
   const now = Date.now();
   const { model, attempts } = data;
   let dueNotes = 0;
@@ -122,7 +123,7 @@ function buildContext(data: LearningData, settings: Settings): Context {
     },
     ladderLevel: ladderState(ladderAttempts).level,
     ladderAttempts,
-    repLevel: autoLevel(pieceStates(model, now)),
+    repLevel: autoLevel(pieceStates(model, now, pieces)),
     fieldLevel: fieldLevel(attempts.filter((a) => a.kcId.startsWith('campo:')).map((a) => ({ kcId: a.kcId, correct: a.correct }))),
     reviewIds: new Map(due.map(([m, items]) => [m, items.map((i) => i.kcId)])),
     week: {
@@ -167,7 +168,8 @@ export function TodayCard({ settings, update, onStart }: { settings: Settings; u
   const { data } = useLearningData(settings.retention);
   const [state, setState] = useDailyState(settings.dailyMinutes, settings.dailyOff);
   const [editing, setEditing] = useState(false);
-  const ctx = useMemo(() => (data ? buildContext(data, settings) : null), [data, settings]);
+  const { pieces } = usePieces();
+  const ctx = useMemo(() => (data ? buildContext(data, settings, pieces) : null), [data, settings, pieces]);
 
   if (!ctx) {
     return (
@@ -315,15 +317,16 @@ export default function TodayPage({ settings, onExit }: { settings: Settings; on
   const inst = useMemo(() => makeGuitar({ frets: settings.frets }), [settings.frets]);
   const { data, reload } = useLearningData(settings.retention);
   const [state, setState] = useDailyState(settings.dailyMinutes, settings.dailyOff);
+  const { pieces, ready } = usePieces();
   // o plano é congelado ao começar (as revisões feitas não mudam a ordem no meio)
   const [snap, setSnap] = useState<{ ctx: Context; plan: PlannedActivity[] } | null>(null);
   const [changes, setChanges] = useState<string[]>([]);
 
   useEffect(() => {
-    if (!data || snap) return;
-    const ctx = buildContext(data, settings);
+    if (!data || !ready || snap) return;
+    const ctx = buildContext(data, settings, pieces);
     setSnap({ ctx, plan: buildDailyPlan(state.minutes, ctx.inputs, new Set(state.disabled)) });
-  }, [data, snap, settings, state.minutes, state.disabled]);
+  }, [data, ready, pieces, snap, settings, state.minutes, state.disabled]);
 
   if (!snap) return <p className="muted">Montando a sessão de hoje…</p>;
   const { ctx, plan } = snap;
@@ -562,17 +565,15 @@ function RepertoireRun({
   fixed: Level | undefined;
   onDone: () => void;
 }) {
+  const { pieces } = usePieces();
   const [played, setPlayed] = useState<string[]>([]);
   // o modelo é o do início da etapa; a obra tocada entra no FSRS e conta no nível amanhã
-  const states = useMemo(() => pieceStates(data.model, Date.now()), [data]);
-  const pick = useMemo(() => {
-    const pool = states.filter((s) => !played.includes(s.piece.id));
-    return nextPiece(pool.length ? pool : states, fixed ?? 'auto', played[played.length - 1]);
-  }, [states, played, fixed]);
+  const states = useMemo(() => pieceStates(data.model, Date.now(), pieces), [data, pieces]);
+  const pick = useMemo(() => nextPiece(states, fixed ?? 'auto', played)?.piece ?? null, [states, played, fixed]);
   const run = useMemo<{ piece: Piece; melody: Melody } | null>(() => {
     if (!pick) return null;
     try {
-      return { piece: pick.piece, melody: pieceMelody(pick.piece, inst) };
+      return { piece: pick, melody: pieceMelody(pick, inst) };
     } catch {
       return null;
     }

@@ -12,6 +12,8 @@ export function dueByModule(model: LearningModel, now: number, limitPerModule = 
   for (const it of model.items.values()) {
     if (!model.isDue(it, now)) continue;
     const mod = KIND_INFO[it.kind].module;
+    // obra inteira já lida hoje só volta amanhã (o FSRS dá 0 h a quem errou muito)
+    if (mod === 'repertoire' && model.practicedToday(it, now)) continue;
     const list = out.get(mod) ?? [];
     list.push({ it, r: model.retrievability(it, now) ?? 0 });
     out.set(mod, list);

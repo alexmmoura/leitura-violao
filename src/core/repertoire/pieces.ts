@@ -334,3 +334,15 @@ export const isGuitarOriginal = (p: Piece): boolean => p.id.startsWith('violao-'
 export function pieceScore(p: Piece): ScoreDef {
   return notationScore(`rep-${p.id}`, p.title, p.fifths, p.meter, p.music);
 }
+
+/** Começo da melodia em intervalos: igual em versões da mesma obra, mesmo em outro tom. */
+const tunes = new Map<string, string>();
+export function tuneKey(p: Piece): string {
+  let k = tunes.get(p.id);
+  if (k === undefined) {
+    const n = pieceScore(p).measures.flat().filter((x) => !x.rest).slice(0, 11).map((x) => x.written!);
+    k = n.slice(1).map((x, i) => x - n[i]!).join(',');
+    tunes.set(p.id, k);
+  }
+  return k;
+}

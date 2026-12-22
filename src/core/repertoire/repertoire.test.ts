@@ -5,7 +5,7 @@ import { kindOfKc } from '../learning/kinds';
 import { melodyNotes } from '../melody/melody';
 import { buildScoreMelody, ScoreError } from '../score/score';
 import { parseNotation } from './notation';
-import { LEVELS, PIECES, pieceKcId, pieceScore } from './pieces';
+import { LEVELS, loadAcervo, PIECES, pieceKcId, pieceScore, tuneKey } from './pieces';
 import { autoLevel, nextPiece, pieceStates } from './progression';
 
 const g = STANDARD_GUITAR;
@@ -90,7 +90,9 @@ describe('progressão estilo Anki', () => {
     const itA = model.get(pieceKcId(a!.id))!;
     const itB = model.get(pieceKcId(b!.id))!;
     expect(new Date(itB.card!.dueAt).getTime()).toBeLessThan(new Date(itA.card!.dueAt).getTime());
-    const later = new Date(itB.card!.dueAt).getTime() + 1000;
+    const later = t0 + DAY + 1000;
+    // no mesmo dia nenhuma das duas volta, mesmo a que foi mal (volta amanhã)
+    expect(nextPiece(pieceStates(model, t0 + 3_600_000), 'auto')?.reason).toBe('new');
     const pick = nextPiece(pieceStates(model, later), 'auto');
     expect(pick?.reason).toBe('due');
     expect(pick?.piece.id).toBe(b!.id);
@@ -99,6 +101,34 @@ describe('progressão estilo Anki', () => {
   it('não repete a obra que acabou de ser tocada quando há outra opção', () => {
     const states = pieceStates(null, Date.now());
     const first = nextPiece(states, 1)!;
-    expect(nextPiece(states, 1, first.piece.id)?.piece.id).not.toBe(first.piece.id);
+    expect(nextPiece(states, 1, [first.piece.id])?.piece.id).not.toBe(first.piece.id);
+  });
+
+  it('lendo mal ou pulando, nenhuma obra se repete enquanto houver outra no nível', async () => {
+    const sched = await createScheduler();
+    const all = [...PIECES, ...(await loadAcervo())];
+    const t0 = new Date(2026, 11, 22, 8).getTime();
+    const log: ReturnType<typeof attempt>[] = [];
+    const shown: string[] = [];
+    const tunes: string[] = [];
+    for (let i = 0; i < 40; i++) {
+      const now = t0 + i * 240_000;
+      // como no app: a próxima é escolhida antes de a última leitura entrar no modelo
+      const p = nextPiece(pieceStates(LearningModel.replay(sched, log.slice(0, -1)), now, all), 'auto', shown)!.piece;
+      expect(shown).not.toContain(p.id);
+      expect(tunes.slice(-5)).not.toContain(tuneKey(p));
+      shown.push(p.id);
+      tunes.push(tuneKey(p));
+      if (i % 3) log.push({ ...attempt(p.id, now + 200_000, false), day: '2026-12-22' });
+    }
+    // reabrindo a tela no mesmo dia, o que já foi lido também não volta
+    const again = nextPiece(pieceStates(LearningModel.replay(sched, log), t0 + 40 * 240_000, all), 'auto')!;
+    expect(log.map((a) => a.kcId)).not.toContain(pieceKcId(again.piece.id));
+  });
+
+  it('quando acabam as novas do nível, volta a que apareceu há mais tempo', () => {
+    const states = pieceStates(null, Date.now());
+    const ids = PIECES.filter((p) => p.level === 1).map((p) => p.id);
+    expect(nextPiece(states, 1, ids)?.piece.id).toBe(ids[0]);
   });
 });
