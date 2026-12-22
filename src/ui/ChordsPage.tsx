@@ -9,7 +9,6 @@ import { bestVoiceLeading, classifyVoicing, enumerateVoicings, evaluateVoicing, 
 import { makeGuitar, soundingAt, type FretLocation } from '../core/instrument/instrument';
 import { fixedPosition, fretWindow, roman } from '../core/instrument/position';
 import {
-  chordName,
   chordPitchClasses,
   chordSymbol,
   closeVoicingPitches,
@@ -298,7 +297,7 @@ function Build({ inst, settings, force, onNext }: { inst: Inst; settings: Settin
         <span className="tag">Construa: {describeReq(q)}</span>
       </p>
       <Staff fifths={0} notes={writtenChord(q.chord, q.req.inversion ?? 0)} chord label={`Acorde ${chordSymbol(q.chord)}`} />
-      <p className="muted small center">{chordName(q.chord, settings.naming)} — na pauta, em posição fechada; no braço, distribua como pedido.</p>
+      <p className="muted small center">Na pauta, em posição fechada; no braço, distribua como pedido.</p>
 
       <Fretboard inst={inst} settings={settings} window={null} marks={marks} onCellClick={ev ? undefined : (l) => sel.toggle(l)} disabled={!!ev} />
 
@@ -435,7 +434,7 @@ function Identify({ inst, settings, force, onNext }: { inst: Inst; settings: Set
         <div className={`feedback ${done ? 'is-ok' : 'is-bad'}`}>
           <p className="feedback-title">{done ? 'Correto' : 'Incorreto'}</p>
           <p>
-            {chordName(q.chord, settings.naming)} ({chordSymbol(q.chord, settings.naming)}), {INVERSION_LABEL[q.inversion]}. {analysisLine(ev).replace('Você fez', 'Distribuição')}
+            {chordSymbol(q.chord, settings.naming)}, {INVERSION_LABEL[q.inversion]}. {analysisLine(ev).replace('Você fez', 'Distribuição')}
           </p>
           <p className="small muted">No braço: F = fundamental, 3/5/7 = funções.</p>
           <button type="button" className="btn-primary" onClick={next}>Próximo</button>

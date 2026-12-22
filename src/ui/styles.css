@@ -815,8 +815,6 @@ fieldset { border-radius: 16px; }
 .field-level select { max-width: 100%; }
 .free-run-bar { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .field-legend { grid-column: 1 / -1; text-align: center; font-size: 0.72rem; }
-.chord-opt { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
-.chord-opt-name { font-size: 0.72rem; opacity: 0.75; font-weight: 400; }
 
 /* --- botão de som (linha do "‹ Estudar" e cartão da Sessão de hoje) --- */
 .back-row { position: relative; display: flex; align-items: center; max-width: 1100px; width: 100%; margin: 0 auto 8px; }

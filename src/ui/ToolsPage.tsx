@@ -59,7 +59,7 @@ function NoteSelect({ value, onChange, flats, label }: { value: number; onChange
       <select value={value} onChange={(e) => onChange(Number(e.target.value))}>
         {PCS.map((pc) => (
           <option key={pc} value={pc}>
-            {noteName(pc, flats)} ({noteName(pc, flats, true)})
+            {noteName(pc, flats)}
           </option>
         ))}
       </select>
@@ -253,7 +253,7 @@ function IntervalsTool({ settings }: Ctx) {
           </select>
         </label>
       </div>
-      <p className="result-box">{noteName(target, flats)} <span className="muted">({noteName(target, flats, true)})</span></p>
+      <p className="result-box">{noteName(target, flats)}</p>
       <p className="muted small center">{semi} semitom(ns) {desc ? 'abaixo' : 'acima'} de {noteName(root, flats)}.</p>
       <div className="pill-row">
         <button type="button" className="pill is-on" onClick={() => hear(semi, 'm')}>🔊 Melódico</button>
@@ -537,7 +537,7 @@ function PianoTool({ settings }: Ctx) {
   };
   return (
     <>
-      <p className="result-box">{last === null ? 'Toque numa tecla' : `${noteName(last)} (${noteName(last, false, true)})`}</p>
+      <p className="result-box">{last === null ? 'Toque numa tecla' : noteName(last)}</p>
       <div className="piano" role="group" aria-label="Piano virtual">
         {whites.map((m, i) => (
           <button key={m} type="button" className="pk-white" style={{ left: `${i * ww}%`, width: `${ww}%` }} onPointerDown={() => hit(m)} aria-label={noteName(m)}>

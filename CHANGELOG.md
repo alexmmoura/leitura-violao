@@ -19,6 +19,11 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.20.1 — 22/12/2026
+
+- Acordes aparecem só com a cifra (Em), sem repetir o nome por extenso ao lado (Mi menor): no Campo harmônico (perguntas, respostas e correção) e nos exercícios de acordes.
+- Ferramentas: as notas aparecem só em letras (C), sem "(Dó)" repetido.
+
 ## 1.20.0 — 22/12/2026
 
 - Obras clássicas (e a obra da Sessão de hoje): cada música agora é tocada inteira numa posição só, e a posição muda de uma obra para a outra (aberta, II, V, VII, IX…).
