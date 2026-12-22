@@ -1,5 +1,5 @@
 import { locationsFor, soundingAt, type FretLocation, type Instrument } from '../instrument/instrument';
-import { WHOLE_NECK } from '../instrument/position';
+import { inPosition, WHOLE_NECK, type PositionSpec } from '../instrument/position';
 import type { ChordExtra, Melody, MelodyConfig, MelodyEvent } from '../melody/melody';
 import { resolveFingering } from '../melody/fingering';
 import { beatsPer, measureSize, type Meter } from '../rhythm/rhythm';
@@ -111,8 +111,12 @@ export function splitIntoMeasures(notes: readonly ScoreNote[], meter: Meter): Sc
 
 export class ScoreError extends Error {}
 
-/** Converte a partitura numa `Melody` (pauta, digitação de referência, acidentes). */
-export function buildScoreMelody(score: ScoreDef, inst: Instrument): Melody {
+/**
+ * Converte a partitura numa `Melody` (pauta, digitação de referência, acidentes).
+ * `position`: posição em que a música deve ser tocada; é ignorada se a partitura já
+ * indicar corda e casa, ou se as notas não couberem nela (aí vale o braço inteiro).
+ */
+export function buildScoreMelody(score: ScoreDef, inst: Instrument, position: PositionSpec = WHOLE_NECK): Melody {
   const measures = score.measures.map(normalizeFigures).filter((m) => m.length > 0);
   if (!measures.some((m) => m.some((n) => !n.rest))) throw new ScoreError('A partitura não tem nenhuma nota.');
 
@@ -130,11 +134,19 @@ export function buildScoreMelody(score: ScoreDef, inst: Instrument): Melody {
 
   // digitação: a da tablatura/braço quando houver; senão, a melhor sugerida no braço inteiro
   const given = attackNotes.map((n) => n.loc);
-  const fingering = given.every((l) => !!l)
+  const inside =
+    position.kind !== 'whole' && !given.some((l) => !!l)
+      ? resolveFingering(sounding, inst, {
+          allow: (l) => inPosition(l, position, inst.frets),
+          allowPosition: (p) => p === (position.kind === 'fixed' ? position.position : 1),
+          allowStretch: position.kind === 'fixed' && (position.stretch1 || position.stretch4),
+        })
+      : null;
+  const fingering = inside ?? (given.every((l) => !!l)
     ? (resolveFingering(sounding, inst, { fixed: given }) ??
       resolveFingering(sounding, inst, { allow: (l) => given.some((g) => g!.string === l.string && g!.fret === l.fret) }) ??
       resolveFingering(sounding, inst))
-    : resolveFingering(sounding, inst);
+    : resolveFingering(sounding, inst));
   if (!fingering) throw new ScoreError('Não foi possível sugerir uma digitação para estas notas.');
 
   /**
@@ -214,7 +226,7 @@ export function buildScoreMelody(score: ScoreDef, inst: Instrument): Melody {
 
   const config: MelodyConfig = {
     fifths: score.fifths,
-    region: WHOLE_NECK,
+    region: inside ? position : WHOLE_NECK,
     strings: [1, 2, 3, 4, 5, 6],
     measures: measures.length,
     beats: beatsPer(score.meter),

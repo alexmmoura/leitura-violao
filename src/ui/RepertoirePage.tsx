@@ -3,14 +3,14 @@ import HelpText from './HelpText';
 import { audioContext } from '../audio/metronome';
 import { makeGuitar } from '../core/instrument/instrument';
 import type { Melody } from '../core/melody/melody';
-import { LEVEL_INFO, LEVELS, loadAcervo, isGuitarOriginal, pieceById, pieceKcId, pieceScore, PIECES, type Level, type Piece } from '../core/repertoire/pieces';
+import { LEVEL_INFO, LEVELS, loadAcervo, isGuitarOriginal, pieceById, PIECES, type Level, type Piece } from '../core/repertoire/pieces';
 import { autoLevel, levelUpNeed, nextPiece, PICK_REASON_LABEL, PIECE_STATUS_LABEL, pieceStates, type PickReason, type PieceState } from '../core/repertoire/progression';
 import { isCompound, meterLabel } from '../core/rhythm/rhythm';
-import { buildScoreMelody } from '../core/score/score';
 import { keyLabel } from '../core/theory/keySignature';
 import { useLearningData } from '../data/learning';
 import type { Settings } from '../data/settings';
 import ReadingModeFieldset, { DEFAULT_READING_OPTIONS, type ReadingOptions } from './ReadingControls';
+import { pieceMelody, rememberPosition } from './pieceMelody';
 import ReadingSession from './ReadingSession';
 import { ReviewBanner, useReviewQueue, type ReviewProps } from './review';
 
@@ -100,7 +100,8 @@ export default function RepertoirePage({ settings, review, onReviewDone }: { set
     try {
       setError(null);
       setShowConfig(false);
-      const melody = { ...buildScoreMelody(pieceScore(piece), inst), materialKey: pieceKcId(piece.id) };
+      const melody = pieceMelody(piece, inst);
+      rememberPosition(melody);
       setRun({ piece, melody, reason, key: Date.now() });
       window.scrollTo(0, 0);
     } catch (e) {

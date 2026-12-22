@@ -24,10 +24,9 @@ import { KIND_INFO, MODULE_LABEL, type ModuleKey } from '../core/learning/kinds'
 import { dueByModule } from '../core/learning/reviews';
 import { RHYTHM_LESSONS, rhythmLessonKc } from '../core/lessons/lessons';
 import { generateMelody, type Melody } from '../core/melody/melody';
-import { LEVELS, pieceKcId, pieceScore, type Level, type Piece } from '../core/repertoire/pieces';
+import { LEVELS, type Level, type Piece } from '../core/repertoire/pieces';
 import { autoLevel, nextPiece, pieceStates } from '../core/repertoire/progression';
 import { meterLabel } from '../core/rhythm/rhythm';
-import { buildScoreMelody } from '../core/score/score';
 import { localDay } from '../data/db';
 import { useLearningData, type LearningData } from '../data/learning';
 import type { Settings } from '../data/settings';
@@ -40,6 +39,7 @@ import { QuizRun } from './QuizPage';
 import { QUIZ_KINDS } from '../core/quiz/quiz';
 import SoundToggle from './SoundToggle';
 import ReadingPage from './ReadingPage';
+import { pieceMelody, rememberPosition } from './pieceMelody';
 import ReadingSession from './ReadingSession';
 import RepertoirePage from './RepertoirePage';
 import RhythmPage, { Execution } from './RhythmPage';
@@ -572,11 +572,14 @@ function RepertoireRun({
   const run = useMemo<{ piece: Piece; melody: Melody } | null>(() => {
     if (!pick) return null;
     try {
-      return { piece: pick.piece, melody: { ...buildScoreMelody(pieceScore(pick.piece), inst), materialKey: pieceKcId(pick.piece.id) } };
+      return { piece: pick.piece, melody: pieceMelody(pick.piece, inst) };
     } catch {
       return null;
     }
   }, [pick, inst]);
+  useEffect(() => {
+    if (run) rememberPosition(run.melody);
+  }, [run]);
 
   useOnce(!run, onDone);
   if (!run) return null;

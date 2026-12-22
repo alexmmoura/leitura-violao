@@ -4,7 +4,7 @@ import { readingPassed } from '../core/daily/ladder';
 import { audioContext, eventToAudioTime, scheduleClicks, type ClickPlan } from '../audio/metronome';
 import { locationLabel, staffPlace } from '../core/exercise/explain';
 import { soundingAt, type FretLocation, type Instrument } from '../core/instrument/instrument';
-import { inPosition, positionLabel } from '../core/instrument/position';
+import { fretWindow, inPosition, positionLabel } from '../core/instrument/position';
 import { median } from '../core/learning/metrics';
 import { melodyMeter, melodyNotes, type Melody } from '../core/melody/melody';
 import { evaluateReading, type ReadingEvaluation } from '../core/melody/sightReading';
@@ -93,6 +93,8 @@ export default function ReadingSession({ melody, mode, bpm, inst, settings, modu
     (l: FretLocation) => c.strings.includes(l.string) && (inPosition(l, c.region, inst.frets) || (!!c.shiftTo && inPosition(l, c.shiftTo, inst.frets))),
     [c, inst.frets],
   );
+  /** Região pedida, colorida no braço (nas mudanças de posição são duas: fica sem cor). */
+  const regionWindow = useMemo(() => (c.region.kind === 'whole' || c.shiftTo ? null : fretWindow(c.region, inst.frets)), [c, inst.frets]);
   const regionLabel = `${positionLabel(c.region)}${c.shiftTo ? ` → ${positionLabel(c.shiftTo)}` : ''}`;
   // o bpm conta o TEMPO do compasso: semínima nos simples, semínima pontuada nos compostos
   const meter = melodyMeter(c);
@@ -513,7 +515,7 @@ export default function ReadingSession({ melody, mode, bpm, inst, settings, modu
       <Fretboard
         inst={inst}
         settings={settings}
-        window={null}
+        window={regionWindow}
         marks={fbMarks}
         onCellClick={mode === 'static' ? (loc) => onStaticClick(loc) : mode === 'continuous' ? onTimedClick : undefined}
         disabled={phase !== 'run' || mode === 'guitar'}
@@ -598,7 +600,7 @@ function ReviewBox({ index, total, status, asked, right, marked, sameName, onClo
         <div className="explain-row is-asked"><dt>Pedida</dt><dd>{asked} → {right}</dd></div>
         <div className="explain-row is-yours"><dt>Você marcou</dt><dd>{marked ?? 'outra nota, pelo microfone'}</dd></div>
         {status === 'bad' && sameName && <div className="explain-row is-note"><dt>Dica</dt><dd>o nome está certo, mas a oitava não: confira as linhas suplementares.</dd></div>}
-        {status === 'region' && <div className="explain-row is-note"><dt>Dica</dt><dd>o som é o mesmo, mas a frase pedia tocar dentro da região indicada no topo.</dd></div>}
+        {status === 'region' && <div className="explain-row is-note"><dt>Dica</dt><dd>o som é o mesmo, mas era para tocar dentro da região colorida do braço.</dd></div>}
       </dl>
     </div>
   );

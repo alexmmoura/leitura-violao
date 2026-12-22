@@ -105,7 +105,7 @@ function Fretboard({ inst, settings, heat, window: win, marks = [], requiredStri
     const id = requestAnimationFrame(go);
     return () => cancelAnimationFrame(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [winMin, winMax]);
+  }, [winMin, winMax, H]); // H muda ao girar o celular
   const gap = (BOTTOM - TOP) / (nStrings - 1);
   const stringY = (s: number) => (settings.string1OnTop ? TOP + (s - 1) * gap : TOP + (nStrings - s) * gap);
   const cellCenter = (fret: number) => (fret === 0 ? nut - OPEN_W / 2 : (fretX[fret - 1]! + fretX[fret]!) / 2);

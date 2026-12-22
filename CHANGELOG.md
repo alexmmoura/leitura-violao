@@ -19,6 +19,13 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.20.0 — 22/12/2026
+
+- Obras clássicas (e a obra da Sessão de hoje): cada música agora é tocada inteira numa posição só, e a posição muda de uma obra para a outra (aberta, II, V, VII, IX…).
+  - A região fica colorida no braço, que já abre nela. Nota certa fora da região fica amarela.
+  - Partitura que já traz corda e casa segue a digitação dela; obra que não cabe em nenhuma posição continua no braço inteiro.
+- As frases de Leitura de partituras com posição fixa também mostram a região colorida no braço.
+
 ## 1.19.2 — 21/12/2026
 
 - Tom e acorde agora usam o mesmo jeito de escrever: o tom também vai em letras, como as cifras ("O acorde A♭7M é qual grau no campo harmônico de A♭ maior?"). Vale para as Perguntas rápidas e o Campo harmônico.
