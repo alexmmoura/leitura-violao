@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNextAction } from './nextAction';
+import { useEnterNext, useNextAction } from './nextAction';
 import { readingPassed } from '../core/daily/ladder';
 import { audioContext, eventToAudioTime, scheduleClicks, type ClickPlan } from '../audio/metronome';
 import { locationLabel, staffPlace } from '../core/exercise/explain';
@@ -108,7 +108,9 @@ export default function ReadingSession({ melody, mode, bpm, inst, settings, modu
   const [phase, setPhase] = useState<'pre' | 'run' | 'done'>(preReadSec > 0 && mode !== 'static' ? 'pre' : 'run');
   const [preLeft, setPreLeft] = useState(preReadSec);
   const [outcome, setOutcome] = useState<ReadingOutcome | null>(null);
-  useNextAction(outcome && onDone ? () => onDone(outcome) : null, continueLabel ?? 'Continuar');
+  const goOn = outcome && onDone ? () => onDone(outcome) : null;
+  useNextAction(goOn, continueLabel ?? 'Continuar');
+  useEnterNext(goOn);
 
   // ---------- estático ----------
   const [k, setK] = useState(0);

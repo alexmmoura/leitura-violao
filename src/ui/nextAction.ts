@@ -45,6 +45,27 @@ export function useNextAction(run: (() => void) | null | undefined, label = 'Pr�
   }, [has, label]);
 }
 
+/**
+ * Enter avança (só com `run`, ou seja, depois de responder). Vale também com o foco
+ * deixado pelo mouse num botão ("Ouvir"); quem navega pelo teclado aciona o botão focado.
+ */
+export function useEnterNext(run: (() => void) | null | undefined): void {
+  const ref = useRef(run);
+  ref.current = run;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.repeat || e.defaultPrevented || !ref.current) return;
+      const t = e.target;
+      if (t instanceof HTMLInputElement || t instanceof HTMLSelectElement || t instanceof HTMLTextAreaElement) return;
+      if (t instanceof HTMLButtonElement && !t.disabled && t.matches(':focus-visible')) return;
+      e.preventDefault();
+      ref.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+}
+
 export function useCurrentNext(): NextEntry | null {
   return useSyncExternalStore(
     (cb) => {

@@ -22,6 +22,9 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 ## 1.20.1 — 22/12/2026
 
 - Acordes aparecem só com a cifra (Em), sem repetir o nome por extenso ao lado (Mi menor): no Campo harmônico (perguntas, respostas e correção) e nos exercícios de acordes.
+- Perguntas rápidas (e Teoria e ouvido da Sessão de hoje): clicar na opção já é a resposta, certa ou errada na hora. Saiu o botão "Verificar".
+- Enter avança depois de responder também no Campo harmônico, nos acordes, na leitura e no treinamento auditivo.
+- Passar o mouse sobre uma opção já respondida não a destaca mais como se fosse a escolhida.
 - Ferramentas: as notas aparecem só em letras (C), sem "(Dó)" repetido.
 
 ## 1.20.0 — 22/12/2026

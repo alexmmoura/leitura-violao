@@ -4,12 +4,12 @@ import { randomSeed } from '../core/exercise/rng';
 import { kindInfo, makeQuizQuestion, pickKind, playableKinds, QUIZ_KINDS, type QuizKind, type QuizOption, type QuizQuestion } from '../core/quiz/quiz';
 import { db, localDay } from '../data/db';
 import type { Settings } from '../data/settings';
-import { useNextAction } from './nextAction';
+import { useEnterNext, useNextAction } from './nextAction';
 import { FigureGlyph, MelodyGlyph, RhythmGlyph } from './QuizScore';
 
 /**
  * Perguntas rápidas de teoria e de ouvido, numa tela limpa: enunciado grande,
- * opções, e embaixo "Verificar" (vira "Continuar") e o botão de ouvir de novo.
+ * opções (o clique já é a resposta), e embaixo "Continuar" (ou Enter) e o botão de ouvir de novo.
  * Com o som desligado, as perguntas de ouvido são puladas.
  */
 const STORE = 'claves.quiz.kinds';
@@ -154,13 +154,14 @@ export function QuizRun({
   const listen = () => {
     if (q?.sound) void playEvents(q.sound, settings.aRef);
   };
-  const verify = () => {
-    if (!q || sel === null || checked) return;
-    const ok = sel === q.answer;
+  const choose = (i: number) => {
+    if (!q || checked) return;
+    const ok = i === q.answer;
+    setSel(i);
     setChecked(true);
     setDone((d) => d + 1);
     if (ok) setRight((r) => r + 1);
-    logQuiz(q, ok, sel, Math.round(performance.now() - shownAt.current));
+    logQuiz(q, ok, i, Math.round(performance.now() - shownAt.current));
   };
   const next = () => {
     setChecked(false);
@@ -170,15 +171,7 @@ export function QuizRun({
   };
   useNextAction(checked ? next : finished && onDone ? onDone : null, 'Continuar');
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || e.repeat) return;
-      if (checked) next();
-      else verify();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
+  useEnterNext(checked ? next : finished ? (onDone ?? onAgain) : null);
 
   if (!q) {
     return (
@@ -214,7 +207,7 @@ export function QuizRun({
     );
   }
 
-  const state = (i: number) => (checked ? (i === q.answer ? ' is-right' : i === sel ? ' is-wrong' : '') : i === sel ? ' is-sel' : '');
+  const state = (i: number) => (checked ? (i === q.answer ? ' is-right' : i === sel ? ' is-wrong' : '') : '');
   return (
     <div className="quiz">
       <div className="quiz-top">
@@ -238,15 +231,15 @@ export function QuizRun({
             aria-checked={sel === i}
             className={`quiz-opt${state(i)}`}
             disabled={checked}
-            onClick={() => setSel(i)}
+            onClick={() => choose(i)}
           >
             <OptionView o={o} />
           </button>
         ))}
       </div>
       <div className="quiz-foot">
-        <button type="button" className={`quiz-go${sel !== null ? ' is-ready' : ''}`} disabled={sel === null} onClick={checked ? next : verify}>
-          {checked ? 'Continuar' : 'Verificar'}
+        <button type="button" className={`quiz-go${checked ? ' is-ready' : ''}`} disabled={!checked} onClick={next}>
+          Continuar
         </button>
         {q.sound && (
           <button type="button" className="quiz-listen" aria-label="Ouvir de novo" title="Ouvir de novo" onClick={listen}>

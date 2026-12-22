@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNextAction } from './nextAction';
+import { useEnterNext, useNextAction } from './nextAction';
 import { harmonic, playEvents } from '../audio/player';
 import { createRng, randomSeed } from '../core/exercise/rng';
 import {
@@ -149,7 +149,9 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
   const play = () => void playEvents(harmonic(voicing.map((l) => soundingAt(l, inst)).sort((a, b) => a - b)), settings.aRef);
 
   const goNextRef = useRef<() => void>(() => undefined);
-  useNextAction(choice !== null || clicked !== null ? () => goNextRef.current() : null);
+  const advance = choice !== null || clicked !== null ? () => goNextRef.current() : null;
+  useNextAction(advance);
+  useEnterNext(advance);
   if (!attempts || !q) return <p className="muted">Preparando o campo harmônico…</p>;
 
   const step = q.step;

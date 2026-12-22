@@ -10,6 +10,7 @@ import { asSounding, pitchName } from '../core/theory/pitch';
 import { preferredSpelling } from '../core/theory/spelling';
 import { db, localDay } from '../data/db';
 import type { Settings } from '../data/settings';
+import { useEnterNext } from './nextAction';
 import Fretboard, { type Mark } from './Fretboard';
 import { ReviewBanner, useReviewQueue, type ReviewProps } from './review';
 import type { ChordQuality } from '../core/theory/chords';
@@ -97,6 +98,7 @@ export default function EarPage({ settings, review, onReviewDone }: { settings: 
     setAnswer(null);
     setDict([]);
   };
+  useEnterNext(answer ? next : null);
   // toca automaticamente cada pergunta nova
   useEffect(() => {
     play();

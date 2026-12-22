@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import HelpText from './HelpText';
-import { useNextAction } from './nextAction';
+import { useEnterNext, useNextAction } from './nextAction';
 import { mic, useMicNotes, useMicStatus } from '../audio/microphone';
 import { harmonic, melodic, playEvents } from '../audio/player';
 import { createRng, randomSeed, type Rng } from '../core/exercise/rng';
@@ -236,6 +236,7 @@ function Build({ inst, settings, force, onNext }: { inst: Inst; settings: Settin
   };
   const next = () => (onNext ? onNext() : generate());
   useNextAction(ev ? next : null);
+  useEnterNext(ev ? next : null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(generate, [family, askInv, typeAsk, inst]);
   useEffect(() => {
@@ -386,6 +387,7 @@ function Identify({ inst, settings, force, onNext }: { inst: Inst; settings: Set
     setDone(null);
   };
   useNextAction(done !== null ? next : null);
+  useEnterNext(done !== null ? next : null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(next, [family, inst]);
 
@@ -537,6 +539,7 @@ function Leading({ inst, settings, onNext }: { inst: Inst; settings: Settings; o
     setResult(null);
     sel.clear();
   };
+  useEnterNext(result ? advance : !target && onNext ? onNext : null);
 
   const marks: Mark[] = [
     ...prev.map((loc) => ({ loc, kind: 'muted' as const })),

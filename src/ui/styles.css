@@ -104,7 +104,7 @@ button {
   padding: 7px 14px;
   cursor: pointer;
 }
-button:hover { border-color: var(--accent); }
+button:where(:not(:disabled)):hover { border-color: var(--accent); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 .btn-ghost { background: transparent; }
@@ -873,7 +873,6 @@ fieldset { border-radius: 16px; }
 .quiz-opts.is-grid .quiz-opt { text-align: center; min-height: 84px; }
 .quiz-opts.is-cards .quiz-opt { display: flex; justify-content: center; padding: 8px 12px; border-radius: 22px; }
 .quiz-opt:disabled { opacity: 1; cursor: default; }
-.quiz-opt.is-sel { border-color: var(--text); }
 .quiz-opt.is-right { border-color: var(--ok); background: var(--ok-soft); }
 .quiz-opt.is-wrong { border-color: var(--bad); background: var(--bad-soft); }
 .quiz-rhythm { max-width: 100%; }
