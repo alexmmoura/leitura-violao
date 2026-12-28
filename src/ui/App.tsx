@@ -213,12 +213,14 @@ export default function App() {
   };
 
   const micState = useMicStatus();
-  const isHub = TABS.some((t) => t.id === page);
-  const activeTab = isHub ? (page as TabId) : (PARENT[page] ?? from);
-
-  const navCollapsed = navOverride ?? !isHub;
   // durante o exercício a tela fica limpa: sem menu, títulos nem opções (o ⓘ traz de volta)
   const focus = useFocus();
+  const isTab = TABS.some((t) => t.id === page);
+  // música aberta no Repertório: deixa de ser menu e vira tela limpa, com "‹ Voltar"
+  const isHub = isTab && !(page === 'songs' && focus.exercise);
+  const activeTab = isTab ? (page as TabId) : (PARENT[page] ?? from);
+
+  const navCollapsed = navOverride ?? !isHub;
   const exercise = !isHub && focus.exercise;
 
   return (

@@ -53,6 +53,8 @@ vivo. Só existe no desenvolvimento; não vai para o site.
   braço já mostram e sem dizer "maior" (a cifra sem "m" já diz).
 - Cores do acerto no braço (`byRegister` em `Fretboard.tsx`): azul grave, verde médio, amarelo
   agudo; vermelho é sempre erro. A região troca no Dó (mapa do professor do usuário).
+- **Repertório** (`RepertoireShelfPage.tsx`) é só para tocar com o violão na mão: nada para responder nem
+  clicar. Junta as músicas do app, os PDFs e as partituras do aluno; o exercício fica em Estudar.
 - Módulo avulso abre na escolha das opções + "Começar" (`useStart`).
 
 ## Como o usuário quer as telas no celular (decidido junto, nov/2026)

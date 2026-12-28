@@ -626,7 +626,7 @@ export default function GuidePage({ go, settings }: { go: (p: GuideTarget) => vo
           <li>
             <strong>📄 Importar arquivo MusicXML</strong> → escolha o arquivo → confira a pré-visualização e os avisos → Salvar.
           </li>
-          <li>Tem a partitura só em PDF? Guarde em <strong>PDFs</strong>, no fim da tela, para ler e tocar junto (o app não confere as notas de um PDF). O app usa a primeira parte e a voz principal; acordes viram a nota mais aguda; a digitação da tablatura do arquivo é aproveitada. Quiálteras (tercinas) ainda não são aceitas.</li>
+          <li>Tem a partitura só em PDF? Guarde em <strong>Repertório → PDFs</strong> para ler e tocar junto (o app não confere as notas de um PDF). O app usa a primeira parte e a voz principal; acordes viram a nota mais aguda; a digitação da tablatura do arquivo é aproveitada. Quiálteras (tercinas) ainda não são aceitas.</li>
         </ol>
         <h3>Praticar</h3>
         <p>

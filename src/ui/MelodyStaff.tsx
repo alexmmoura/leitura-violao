@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import VexFlow, { Accidental, Annotation, AnnotationVerticalJustify, Barline, Beam, Dot, Formatter, Fraction, GhostNote, Renderer, Stave, StaveNote, StaveTie, TabNote, TabStave, Voice } from 'vexflow/bravura';
 import { melodyMeter, type Melody } from '../core/melody/melody';
 import { figureFor, isCompound, measureSize, meterLabel } from '../core/rhythm/rhythm';
@@ -26,6 +26,8 @@ interface Props {
   label?: string;
   /** Ajusta os compassos por linha à largura disponível, para a pauta ficar GRANDE (telas de prática). */
   fit?: boolean;
+  /** Tela de tocar: escolhe o tamanho para caber o máximo sem rolar; `zoom` aumenta ou diminui a partir daí. */
+  page?: { readonly zoom: number };
   /** Clique numa nota JÁ RESPONDIDA (certa, errada ou amarela): recebe o índice do evento. */
   onNoteClick?: (eventIndex: number) => void;
   /** Evento destacado (nota que está sendo revista). */
@@ -49,25 +51,57 @@ const MEASURE_W_FIT = 180;
 const FIT_SCALE = 1.5;
 /** Altura de cada linha de pauta no desenho (unidades). */
 const LINE_H = 150;
+/** Tela de tocar: do menor ao maior tamanho, e até 6 compassos por linha no celular deitado. */
+const PAGE_MIN = 0.7;
+const PAGE_MAX = 1.4;
+const PAGE_PER_LINE = 6;
 /** Altura extra de cada linha quando a tablatura vem junto. */
 const TAB_H = 100;
+/** Largura do compasso nas telas de prática: cresce com a quantidade de notas, para nada se embolar. */
+function measureWidth(m: Melody): number {
+  const need = new Map<number, number>();
+  for (const e of m.events) need.set(e.measure, (need.get(e.measure) ?? 30) + (e.accidental ? 34 : 23));
+  return Math.max(MEASURE_W_FIT, ...need.values());
+}
+const perLineAt = (w: number, scale: number, max: number, mw: number) => Math.max(1, Math.min(max, Math.floor((w / scale - FIRST_W - 30) / mw)));
+/** Maior tamanho em que a música inteira cabe na tela; se não couber em nenhum, um tamanho bom de ler. */
+export function pageScale(measures: number, lineH: number, w: number, h: number, mw = MEASURE_W_FIT): number {
+  for (let s = PAGE_MAX; s >= PAGE_MIN - 0.001; s -= 0.05) {
+    if ((Math.ceil(measures / perLineAt(w, s, PAGE_PER_LINE, mw)) * lineH + 10) * s <= h) return s;
+  }
+  return w < 600 || h < 420 ? PAGE_MIN : 1;
+}
 /** Linhas visíveis na janela de acompanhamento: até 2, ocupando no máximo metade da altura da tela. */
 const followLines = (linePx: number) => Math.max(1, Math.min(2, Math.floor((window.innerHeight * 0.5) / linePx)));
 
-export default function MelodyStaff({ melody, marks, showFingering = false, showTab = false, showChords = false, label, fit = false, onNoteClick, selected = null, follow = false, onTall }: Props) {
+export default function MelodyStaff({ melody, marks, showFingering = false, showTab = false, showChords = false, label, fit = false, page, onNoteClick, selected = null, follow = false, onTall }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [perLine, setPerLine] = useState(PER_LINE);
+  const [scale, setScale] = useState(FIT_SCALE);
+  const pageRef = useRef(page);
+  pageRef.current = page;
+  const zoom = page?.zoom;
+  const total = melody.config.measures;
+  const mw = useMemo(() => measureWidth(melody), [melody]);
   useEffect(() => {
     const el = host.current;
     if (!fit || !el) return;
     // quantos compassos cabem por linha SEM encolher a pauta (no celular pode ser 1)
-    const calc = () => setPerLine(Math.max(1, Math.min(PER_LINE, Math.floor((el.clientWidth / FIT_SCALE - FIRST_W - 30) / MEASURE_W_FIT))));
+    const calc = () => {
+      if (zoom === undefined) return setPerLine(perLineAt(el.clientWidth, FIT_SCALE, PER_LINE, mw));
+      const cs = getComputedStyle(el);
+      const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const h = window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 30;
+      const s = pageScale(total, LINE_H + (showTab ? TAB_H : 0), w, h, mw) * zoom;
+      setScale(s);
+      setPerLine(perLineAt(w, s, PAGE_PER_LINE, mw));
+    };
     calc();
     const ro = new ResizeObserver(calc);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [fit]);
+  }, [fit, zoom, total, showTab, mw]);
   // As marcas (cores) mudam a cada nota tocada; a pauta só é DESENHADA quando a melodia muda.
   // Trocar a cor é só trocar uma classe no elemento já desenhado: resposta visual imediata.
   const noteEls = useRef<(SVGElement | null)[]>([]);
@@ -83,6 +117,8 @@ export default function MelodyStaff({ melody, marks, showFingering = false, show
   tallRef.current = onTall;
   /** Linha (0, 1, …) de cada evento e medidas do último desenho. */
   const lineOf = useRef<number[]>([]);
+  /** Linha para onde a página já rolou (tela de tocar). */
+  const shownLine = useRef<number | null>(null);
   const layout = useRef<{ width: number; lines: number; lineH: number } | null>(null);
   /** Pixels de tela de uma linha de pauta (depende da largura em que o svg foi desenhado). */
   const linePx = () => {
@@ -133,6 +169,15 @@ export default function MelodyStaff({ melody, marks, showFingering = false, show
       return;
     }
     applyFollow(null);
+    if (pageRef.current) {
+      // tela de tocar: a linha da vez sobe para o topo, para dar tempo de ler a seguinte
+      const line = currentIdx === null ? null : (lineOf.current[currentIdx] ?? 0);
+      const px = linePx();
+      if (line !== null && line !== shownLine.current && px !== null && host.current)
+        window.scrollTo({ top: line === 0 ? 0 : host.current.getBoundingClientRect().top + window.scrollY + line * px - 56, behavior: 'smooth' });
+      shownLine.current = line;
+      return;
+    }
     // músicas longas: mantém a nota atual à vista
     (current as SVGElement | null)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
@@ -157,7 +202,7 @@ export default function MelodyStaff({ melody, marks, showFingering = false, show
         const PER_LINE = perLine; // (sombra a constante: compassos por linha desta pauta)
         const lines = Math.ceil(c.measures / PER_LINE);
         const first = FIRST_W;
-        const per = fit ? MEASURE_W_FIT : MEASURE_W;
+        const per = fit ? mw : MEASURE_W;
         // compasso incompleto (anacruse) fica mais estreito, proporcional ao que tem dentro
         const fullSize = measureSize(melodyMeter(c));
         const widthOf = (mi: number) => {
@@ -301,7 +346,7 @@ export default function MelodyStaff({ melody, marks, showFingering = false, show
           svg.style.height = '';
           // tamanho fixo: a pauta não encolhe nem estica com a janela (fica nítida e sempre do mesmo tamanho)
           if (fit) {
-            svg.style.width = `${Math.round(width * FIT_SCALE)}px`;
+            svg.style.width = `${Math.round(width * (zoom === undefined ? FIT_SCALE : scale))}px`;
             svg.style.maxWidth = '100%';
             svg.classList.add('is-fit');
           }
@@ -321,7 +366,7 @@ export default function MelodyStaff({ melody, marks, showFingering = false, show
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [melody, showFingering, showTab, showChords, label, perLine, fit]);
+  }, [melody, showFingering, showTab, showChords, label, perLine, fit, scale, zoom]);
 
   return (
     <div className="melody-staff">
