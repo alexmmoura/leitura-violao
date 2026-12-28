@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { audioContext } from '../audio/metronome';
 import { stopPlayback } from '../audio/player';
 import { locationLabel } from '../core/exercise/explain';
@@ -13,6 +13,8 @@ import { db, type ReadingSummary } from '../data/db';
 import { readScoreFile } from '../data/scoreFiles';
 import { isSavedWebPage, SAVED_PAGE_MESSAGE } from '../core/score/savedPage';
 import AudioTranscribe from './AudioTranscribe';
+import PdfShelf from './PdfShelf';
+import type { PdfRecord } from '../data/pdfs';
 import TabFileImport from './TabFileImport';
 import { playMelody, usePreview } from './scorePreview';
 import type { Settings } from '../data/settings';
@@ -21,6 +23,9 @@ import MelodyStaff from './MelodyStaff';
 import ReadingModeFieldset, { DEFAULT_READING_OPTIONS, type ReadingOptions } from './ReadingControls';
 import ReadingSession from './ReadingSession';
 
+// o leitor de PDF é pesado: só carrega ao abrir um
+const PdfView = lazy(() => import('./PdfView'));
+
 /**
  * Minhas partituras — as músicas e exercícios do próprio aluno, de três jeitos:
  *  1. criar marcando as notas no braço virtual;
@@ -28,7 +33,7 @@ import ReadingSession from './ReadingSession';
  *  3. importar MusicXML (.musicxml/.xml/.mxl) exportado do MuseScore, Guitar Pro etc.
  * Depois, praticar com os mesmos modos da Leitura (estático, contínuo, violão, solfejo).
  */
-type View = { kind: 'list' } | { kind: 'editor'; edit?: ScoreDef } | { kind: 'tab' } | { kind: 'file' } | { kind: 'audio' } | { kind: 'gp' } | { kind: 'practice'; score: ScoreDef };
+type View = { kind: 'list' } | { kind: 'editor'; edit?: ScoreDef } | { kind: 'tab' } | { kind: 'file' } | { kind: 'audio' } | { kind: 'gp' } | { kind: 'practice'; score: ScoreDef } | { kind: 'pdf'; pdf: PdfRecord };
 
 const SOURCE_LABEL: Record<ScoreSource, string> = { editor: 'criada no braço', tab: 'tablatura', musicxml: 'MusicXML', audio: 'transcrição de áudio', guitarpro: 'Guitar Pro', midi: 'MIDI' };
 
@@ -103,12 +108,21 @@ export default function ScoresPage({ settings, sharedAudio = null, onSharedAudio
     setView({ kind: 'list' });
   };
 
+  if (view.kind === 'pdf')
+    return (
+      <section className="page">
+        <Suspense fallback={<p className="muted center">Abrindo…</p>}>
+          <PdfView pdf={view.pdf} onBack={() => setView({ kind: 'list' })} />
+        </Suspense>
+      </section>
+    );
+
   return (
     <section className="page">
       <header className="page-head">
         <h1>Minhas partituras</h1>
         <p className="muted">
-          Suas músicas e exercícios: crie marcando as notas no braço, cole uma tablatura ou importe um arquivo MusicXML. Depois pratique com os mesmos modos da
+          Suas músicas e exercícios: crie marcando as notas no braço, cole uma tablatura ou importe um arquivo; os PDFs você abre para tocar junto. Depois pratique com os mesmos modos da
           leitura — clicando no braço, tocando no violão ou cantando.
         </p>
       </header>
@@ -198,6 +212,7 @@ export default function ScoresPage({ settings, sharedAudio = null, onSharedAudio
             </table>
           )}
           <p className="muted small">As partituras ficam neste aparelho (abrem sem internet) e entram no backup (Configurações → Exportar backup). "＋ Repertório" guarda a música na aba Meu repertório, para tocar.</p>
+          <PdfShelf onOpen={(pdf) => setView({ kind: 'pdf', pdf })} />
         </>
       )}
 

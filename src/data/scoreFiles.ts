@@ -57,16 +57,24 @@ function entries(b: Uint8Array): ZipEntry[] {
   return out;
 }
 
-async function extract(b: Uint8Array, e: ZipEntry): Promise<string> {
+async function extractBytes(b: Uint8Array, e: ZipEntry): Promise<Uint8Array<ArrayBuffer>> {
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const nameLen = dv.getUint16(e.localOffset + 26, true);
   const extraLen = dv.getUint16(e.localOffset + 28, true);
   const start = e.localOffset + 30 + nameLen + extraLen;
   const data = b.subarray(start, start + e.compSize);
-  if (e.method === 0) return new TextDecoder('utf-8').decode(data);
-  if (e.method !== 8) throw new ScoreError('Compressão do .mxl não suportada.');
+  if (e.method === 0) return data.slice();
+  if (e.method !== 8) throw new ScoreError('Compressão do arquivo não suportada.');
   const stream = new Blob([data.slice()]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-  return new Response(stream).text();
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+const extract = async (b: Uint8Array, e: ZipEntry) => new TextDecoder('utf-8').decode(await extractBytes(b, e));
+
+/** PDFs dentro de um .zip (para trazer uma pasta inteira de uma vez). */
+export async function pdfsFromZip(b: Uint8Array): Promise<{ name: string; data: Uint8Array<ArrayBuffer> }[]> {
+  const list = entries(b).filter((e) => /\.pdf$/i.test(e.name) && !e.name.startsWith('__MACOSX'));
+  return Promise.all(list.map(async (e) => ({ name: e.name.split(/[\\/]/).pop()!, data: await extractBytes(b, e) })));
 }
 
 async function xmlFromMxl(b: Uint8Array): Promise<string> {

@@ -1,2 +1,0 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./web-1hpfS4ci.js","./index-CCha_Q7s.js","./error-DwLpsZPe.js","./index-B675TqPY.css"])))=>i.map(i=>d[i]);
-import{b as e,y as t}from"./index-CCha_Q7s.js";var n=t(`CapacitorShareTarget`,{web:()=>e(()=>import(`./web-1hpfS4ci.js`).then(e=>new e.CapacitorShareTargetWeb),__vite__mapDeps([0,1,2,3]),import.meta.url)});export{n as CapacitorShareTarget};

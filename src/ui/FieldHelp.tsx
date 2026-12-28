@@ -56,7 +56,7 @@ export default function FieldHelp({ q, strings, neck }: { q: FieldQuestion; stri
         <>
           <h3>As cores no braço</h3>
           <p>
-            Cada cor é uma oitava: azul grave, verde médio, amarelo agudo. Duas bolinhas <strong>azuis</strong> são a mesma altura em cordas diferentes, e as{' '}
+            Cada cor é uma oitava, que troca no Dó: azul grave, verde médio, amarelo agudo (Dó e Ré não têm grave no violão). Duas bolinhas <strong>azuis</strong> são a mesma altura em cordas diferentes, e as{' '}
             <strong>verdes</strong> também; as amarelas podem ter mais de uma oitava. Aqui aparecem só as casas até a 12.
           </p>
         </>

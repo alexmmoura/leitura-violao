@@ -16,11 +16,13 @@ describe('região da nota no braço', () => {
     ]);
     expect(neckCount(w('G', 4), g)).toBe('10 vezes: 1 grave, 4 médios, 5 agudos.');
   });
-  it('a corda 6 solta é o Mi grave e o Dó mais baixo é o da corda 5', () => {
+  it('a oitava troca no Dó: o Dó mais baixo (corda 5, casa 3) já é médio', () => {
     expect(registerName(w('E', 3), g, 'latin')).toBe('Mi grave');
-    expect(registerName(w('C', 4), g, 'latin')).toBe('Dó grave');
-    expect(registerName(w('C', 5), g, 'latin')).toBe('Dó médio');
-    expect(registerName(w('B', 3, 1), g, 'latin')).toBe('Si♯ grave'); // mesmo som do Dó grave
+    expect(registerName(w('B', 3), g, 'latin')).toBe('Si grave');
+    expect(registerName(w('C', 4), g, 'latin')).toBe('Dó médio');
+    expect(registerName(w('D', 4), g, 'latin')).toBe('Ré médio');
+    expect(registerName(w('C', 5), g, 'latin')).toBe('Dó agudo');
+    expect(neckCount(w('C', 4), g)).toBe('9 vezes: 2 médios, 7 agudos.');
   });
   it('o total de cada nota bate com as casas do braço', () => {
     for (const frets of [12, 19, 24]) {

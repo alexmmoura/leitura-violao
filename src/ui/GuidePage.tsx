@@ -455,7 +455,7 @@ export default function GuidePage({ go, settings }: { go: (p: GuideTarget) => vo
         <p>
           Durante o exercício aparecem só ele, <strong>‹ Voltar</strong>, o som, <strong>›</strong> (avançar) e o resultado. Toque em <strong>ⓘ</strong>, no alto, para abrir as
           opções, as dicas, o microfone e o andamento da sessão; toque de novo para esconder. No braço, a cor do acerto diz a região da nota: azul é grave, verde é médio e amarelo é agudo; vermelho é erro.
-          A oitava é exata e está escrita na pauta: Fá grave e Fá médio são notas diferentes. “Grave”, “médio” e “agudo” são só os nomes que o app dá a cada oitava, sempre trocando no Mi.
+          A oitava é exata e está escrita na pauta: Fá grave e Fá médio são notas diferentes. “Grave”, “médio” e “agudo” são os nomes que o app dá a cada oitava, que troca no Dó: do Mi da corda 6 ao Si da corda 5 é grave; do Dó da corda 5 ao Si da corda 2 é médio; daí para cima é agudo. Por isso Dó e Ré não têm grave no violão.
         </p>
         <h3>Atalhos de teclado</h3>
         <table>
@@ -626,7 +626,7 @@ export default function GuidePage({ go, settings }: { go: (p: GuideTarget) => vo
           <li>
             <strong>📄 Importar arquivo MusicXML</strong> → escolha o arquivo → confira a pré-visualização e os avisos → Salvar.
           </li>
-          <li>O app usa a primeira parte e a voz principal; acordes viram a nota mais aguda; a digitação da tablatura do arquivo é aproveitada. Quiálteras (tercinas) ainda não são aceitas.</li>
+          <li>Tem a partitura só em PDF? Guarde em <strong>PDFs</strong>, no fim da tela, para ler e tocar junto (o app não confere as notas de um PDF). O app usa a primeira parte e a voz principal; acordes viram a nota mais aguda; a digitação da tablatura do arquivo é aproveitada. Quiálteras (tercinas) ainda não são aceitas.</li>
         </ol>
         <h3>Praticar</h3>
         <p>

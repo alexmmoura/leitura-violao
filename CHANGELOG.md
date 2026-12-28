@@ -19,6 +19,11 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.25.0 — 28/12/2026
+
+- **PDFs em Minhas partituras:** guarde suas partituras e apostilas em PDF (várias de uma vez ou um .zip) e abra para tocar junto, em tela limpa, com zoom e sem a tela apagar. Ficam só no aparelho e não entram no backup.
+- **Grave, médio e agudo agora trocam no Dó**, como na numeração das oitavas: do Mi da corda 6 ao Si da corda 5 é grave; do Dó da corda 5 ao Si da corda 2 é médio; daí para cima é agudo. Muda só Dó, Dó♯, Ré e Ré♯, que não têm grave no violão.
+
 ## 1.24.0 — 28/12/2026
 
 - **"O que significa?" na correção do campo harmônico:** um botão que abre a explicação de cada grau (tônica, supertônica, mediante…), das funções (T, SD, D), dos símbolos e das cores no braço. Fica fechado até você tocar.

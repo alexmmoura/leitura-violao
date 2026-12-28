@@ -56,8 +56,8 @@ describe('braço do violão', () => {
 
   it('cores por região: grave, médio e agudo, com legenda; o erro continua vermelho', () => {
     const marks = [
-      { loc: { string: 6, fret: 10 }, kind: 'valid' as const },
-      { loc: { string: 4, fret: 12 }, kind: 'correct' as const },
+      { loc: { string: 6, fret: 5 }, kind: 'valid' as const },
+      { loc: { string: 4, fret: 7 }, kind: 'correct' as const },
       { loc: { string: 1, fret: 10 }, kind: 'valid' as const },
       { loc: { string: 1, fret: 1 }, kind: 'wrong' as const },
     ];

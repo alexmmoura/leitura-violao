@@ -35,6 +35,8 @@ vivo. Só existe no desenvolvimento; não vai para o site.
   por instrumento; `src/core/score/midi.ts` vira partitura de uma voz + tablatura. Publicado
   pelo workflow `transcricao.yml` (secrets `MODAL_TOKEN_ID`/`MODAL_TOKEN_SECRET`). Endereço e
   chave do serviço ficam só no aparelho (localStorage, fora do backup). Contas: `transcricao/LEIA-ME.md`.
+  **PDFs do aluno** (`src/data/pdfs.ts`, leitor `PdfView.tsx` com pdf.js): banco à parte, só no
+  aparelho, fora do backup. Os PDFs do professor nunca entram no repositório (é público).
   Sem link do YouTube (regras do YouTube e bloqueios): só arquivo ou "Compartilhar → Claves".
 - Só enviar (`git push`) ou criar etiqueta com o OK do usuário.
 - `claves-v2.ico` nunca entra em commit (está no `.gitignore`).
@@ -50,7 +52,7 @@ vivo. Só existe no desenvolvimento; não vai para o site.
   "Próxima" e um resumo sempre à vista: linhas curtas, **sem repetir** o que a pauta ou o
   braço já mostram e sem dizer "maior" (a cifra sem "m" já diz).
 - Cores do acerto no braço (`byRegister` em `Fretboard.tsx`): azul grave, verde médio, amarelo
-  agudo; vermelho é sempre erro.
+  agudo; vermelho é sempre erro. A região troca no Dó (mapa do professor do usuário).
 - Módulo avulso abre na escolha das opções + "Começar" (`useStart`).
 
 ## Como o usuário quer as telas no celular (decidido junto, nov/2026)

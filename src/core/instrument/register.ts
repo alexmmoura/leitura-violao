@@ -2,19 +2,20 @@ import { asSounding, pitchClass, pitchName, writtenMidiOf, writtenToSounding, ty
 import { highestSounding, locationsFor, lowestSounding, type Instrument } from './instrument';
 
 /**
- * Região sonora de cada nota no violão: a mais grave de cada nome é "grave", a seguinte
- * "médio" e daí para cima "agudo" (o Fá da 6ª corda, casa 1, é o Fá grave).
+ * Região sonora de cada nota: as oitavas trocam no Dó, como na numeração das oitavas e no mapa
+ * do professor (Violão Para Todos): 1 = grave (corda 6 solta até o Si da corda 5), 2 = médio (do
+ * Dó da corda 5 ao Si da corda 2), 3 e 4 = agudo. Por isso Dó e Ré não têm grave no violão.
  */
 export const REGISTER_LABEL = ['grave', 'médio', 'agudo'] as const;
 const PLURAL = ['graves', 'médios', 'agudos'] as const;
 const TOP = REGISTER_LABEL.length - 1;
+/** Primeira nota do "médio": o Dó da corda 5, casa 3 (som). */
+const MID_C = 48;
 
 /** 0 = grave, 1 = médio, 2 = agudo; null se a nota fica abaixo da corda mais grave. */
 export function registerIndex(sounding: number, inst: Instrument): number | null {
-  const low = lowestSounding(inst);
-  if (sounding < low) return null;
-  const first = low + pitchClass(sounding - low); // a mais grave com este nome
-  return Math.min(TOP, Math.round((sounding - first) / 12));
+  if (sounding < lowestSounding(inst)) return null;
+  return Math.min(TOP, Math.max(0, Math.floor((sounding - MID_C) / 12) + 1));
 }
 
 const soundingOf = (written: SpelledPitch, inst: Instrument) => writtenToSounding(writtenMidiOf(written), inst.transposition);
