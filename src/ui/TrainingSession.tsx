@@ -21,9 +21,6 @@ import Fretboard, { type Mark } from './Fretboard';
 import Staff, { type StaffNote } from './Staff';
 import { MicStart } from './MicStart';
 
-/** Abaixo da pauta (Ré4 para baixo): o nome da nota sobe para o canto de cima, sem cobrir a nota. */
-const LOW_NOTE = diatonicIndex({ letter: 'E', alter: 0, octave: 4 });
-
 /**
  * Executor de sessões de treino — usado pelo Módulo A/B (prática bidirecional)
  * e pelo teste de conclusão do Módulo C. Especificação §7.1 (ciclo da questão).
@@ -482,7 +479,7 @@ export default function TrainingSession(props: Props) {
             overlay={
               view && !finished ? (
                 // só depois de responder: avança sem descer até o painel de retorno
-                <div className={`staff-next${staffNotes.some((n) => diatonicIndex(n.pitch) < LOW_NOTE) ? ' is-top' : ''}`}>
+                <div className="staff-next">
                   {question && (
                     <span className="note-place">
                       <strong>{registerName(question.written, inst, settings.naming)}</strong> · {placesLabel(question.written, inst)}

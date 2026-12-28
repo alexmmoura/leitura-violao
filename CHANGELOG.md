@@ -21,7 +21,7 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 ## 1.21.0 — 28/12/2026
 
-- Exercícios de achar as notas: depois de responder, a nota aparece com a região e em quantos lugares do braço ela existe, por exemplo "Sol médio · 4 lugares". As regiões são grave, médio, agudo e agudíssimo.
+- Exercícios de achar as notas: depois de responder, a correção diz a região da nota, por exemplo "Sol médio". Com o celular deitado, aparece no canto da pauta ("Sol médio · 4 lugares"). As regiões são grave, médio, agudo e agudíssimo.
 - A correção mostra também o total de cada nota no braço ("Sol aparece 10 vezes: 1 grave, 4 médios, 4 agudos, 1 agudíssimo") e, no erro de oitava, diz a região no lugar do número ("é um Sol agudo").
 
 ## 1.20.1 — 22/12/2026
