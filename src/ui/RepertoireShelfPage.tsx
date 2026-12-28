@@ -2,16 +2,15 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { playEvents, stopPlayback, type PlayEvent } from '../audio/player';
 import { makeGuitar, type Instrument } from '../core/instrument/instrument';
 import type { Melody } from '../core/melody/melody';
-import { LEVELS, pieceScore, type Level } from '../core/repertoire/pieces';
+import { LEVELS, pieceScore, type Level, type Piece } from '../core/repertoire/pieces';
 import { isCompound, meterLabel } from '../core/rhythm/rhythm';
-import { scoreNoteCount, type ScoreDef } from '../core/score/score';
+import type { ScoreDef } from '../core/score/score';
 import { keyLabel } from '../core/theory/keySignature';
 import { db } from '../data/db';
-import type { PdfRecord } from '../data/pdfs';
+import { addPdfs, deletePdf, listPdfs, movePdf, type PdfRecord } from '../data/pdfs';
 import type { Settings } from '../data/settings';
 import MelodyStaff, { type EventMark } from './MelodyStaff';
 import { useExercise, useExerciseBack } from './focus';
-import PdfShelf from './PdfShelf';
 import { usePreview } from './scorePreview';
 import { usePieces } from './usePieces';
 
@@ -20,40 +19,75 @@ const PdfView = lazy(() => import('./PdfView'));
 
 /**
  * Repertório — o lugar de pegar o violão e TOCAR (não é exercício): abre direto a partitura
- * com a tablatura, sem responder nada, sem microfone e sem pontuação. Três prateleiras: as
- * músicas do app, os PDFs do aluno e as partituras dele. Tudo abre sem internet.
+ * com a tablatura, sem responder nada, sem microfone e sem pontuação. O aluno guarda tudo em
+ * duas prateleiras, "Novo" e "Dominado", e passa de uma para a outra com "Mover". Ficam juntos:
+ * músicas do app que ele escolheu, PDFs e as partituras que criou ou importou.
  */
-type Shelf = 'app' | 'pdf' | 'mine';
-const SHELVES: readonly [Shelf, string][] = [
-  ['app', 'Músicas do app'],
-  ['pdf', 'PDFs'],
-  ['mine', 'Minhas partituras'],
-];
+type Shelf = 'novo' | 'dominado' | 'app';
 const SHELF_KEY = 'claves-repertorio-aba';
-function loadShelf(): Shelf {
+/** A próxima abertura do Repertório mostra "Novo" (depois de salvar uma música). */
+export function showNewSongs(): void {
+  try {
+    localStorage.setItem(SHELF_KEY, 'novo');
+  } catch {
+    /* sem armazenamento: abre na aba de sempre */
+  }
+}
+function loadShelf(): Shelf | null {
   try {
     const v = localStorage.getItem(SHELF_KEY);
-    return v === 'pdf' || v === 'mine' ? v : 'app';
+    return v === 'novo' || v === 'dominado' || v === 'app' ? v : null;
   } catch {
-    return 'app';
+    return null;
   }
 }
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const appId = (p: Piece) => `rep-${p.id}`;
+
+/** Uma música guardada, venha de onde vier. */
+interface Item {
+  readonly key: string;
+  readonly title: string;
+  readonly kind: string;
+  readonly known: boolean;
+  readonly open: () => void;
+  readonly move: () => Promise<unknown>;
+  readonly remove: () => Promise<unknown>;
+  /** Pergunta antes de excluir; vazio = dá para pôr de volta. */
+  readonly ask?: string;
+}
 
 export default function RepertoireShelfPage({ settings, onOpenScores }: { settings: Settings; onOpenScores: () => void }) {
   const inst = useMemo(() => makeGuitar({ frets: settings.frets }), [settings.frets]);
-  const [all, setAll] = useState<ScoreDef[] | null>(null);
+  const [scores, setScores] = useState<ScoreDef[] | null>(null);
+  const [pdfs, setPdfs] = useState<PdfRecord[]>([]);
   const [open, setOpen] = useState<ScoreDef | null>(null);
-  const [adding, setAdding] = useState(false);
   const [pdf, setPdf] = useState<PdfRecord | null>(null);
-  const [shelf, setShelf] = useState<Shelf>(loadShelf);
+  const [picked, setPicked] = useState<Shelf | null>(loadShelf);
+  const [adding, setAdding] = useState(false);
+  const [edit, setEdit] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
   const [level, setLevel] = useState<Level>(1);
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState(30);
+  const input = useRef<HTMLInputElement>(null);
   const { pieces } = usePieces();
 
+  const reload = async () => {
+    const [ss, ps] = await Promise.all([db.scores.toArray().catch(() => []), listPdfs().catch(() => [])]);
+    setPdfs(ps);
+    setScores(ss);
+  };
+  useEffect(() => void reload(), []);
+
   const pick = (s: Shelf) => {
-    setShelf(s);
+    setPicked(s);
+    setQuery('');
+    setShown(30);
+    setMsg(null);
+    setAdding(false);
+    setEdit(false);
     try {
       localStorage.setItem(SHELF_KEY, s);
     } catch {
@@ -61,15 +95,57 @@ export default function RepertoireShelfPage({ settings, onOpenScores }: { settin
     }
   };
 
-  const reload = () => {
-    db.scores
-      .toArray()
-      .then((l) => setAll(l.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'))))
-      .catch(() => setAll([]));
+  const addFiles = async (files: File[]) => {
+    if (!files.length) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await addPdfs(files);
+      const parts = [`${r.added} ${r.added === 1 ? 'PDF guardado' : 'PDFs guardados'} em Novo`];
+      if (r.repeated) parts.push(`${r.repeated} já ${r.repeated === 1 ? 'estava' : 'estavam'} aqui`);
+      if (r.bad.length) parts.push(`não consegui abrir: ${r.bad.join(', ')}`);
+      pick('novo');
+      setMsg(`${parts.join(' · ')}.`);
+    } catch {
+      setMsg('Não deu para guardar. Pode ser falta de espaço no aparelho.');
+    } finally {
+      setBusy(false);
+      void reload();
+    }
   };
-  useEffect(reload, []);
 
-  const setIn = (s: ScoreDef, v: boolean) => void db.scores.update(s.id, { inRepertoire: v }).then(reload);
+  const items = useMemo<Item[]>(() => {
+    const top = () => window.scrollTo(0, 0);
+    const list: Item[] = [
+      ...(scores ?? []).map((x): Item => {
+        const fromApp = x.id.startsWith('rep-');
+        return {
+          key: x.id,
+          title: x.title,
+          kind: fromApp ? 'do app' : 'sua partitura',
+          known: !!x.known,
+          open: () => {
+            setOpen(x);
+            top();
+          },
+          move: () => db.scores.update(x.id, { known: !x.known }),
+          remove: () => db.scores.delete(x.id),
+          ...(fromApp ? {} : { ask: `Excluir "${x.title}"? Isso não pode ser desfeito.` }),
+        };
+      }),
+      ...pdfs.map((x): Item => ({
+        key: x.id,
+        title: x.title,
+        kind: 'PDF',
+        known: !!x.known,
+        open: () => setPdf(x),
+        move: () => movePdf(x.id, !x.known),
+        remove: () => deletePdf(x.id),
+        ask: `Excluir "${x.title}" do app? O arquivo original não é apagado.`,
+      })),
+    ];
+    return list.sort((p, r) => p.title.localeCompare(r.title, 'pt-BR', { numeric: true }));
+  }, [scores, pdfs]);
 
   if (open) return <PlayView score={open} inst={inst} settings={settings} onBack={() => setOpen(null)} />;
   if (pdf)
@@ -81,10 +157,31 @@ export default function RepertoireShelfPage({ settings, onOpenScores }: { settin
       </section>
     );
 
-  const mine = all?.filter((s) => s.inRepertoire) ?? [];
-  const others = all?.filter((s) => !s.inRepertoire) ?? [];
+  // quem ainda não guardou nada começa pelas músicas do app (nunca uma tela vazia)
+  const shelf: Shelf = picked ?? (scores !== null && items.length === 0 ? 'app' : 'novo');
+  const count = (known: boolean) => items.filter((x) => x.known === known).length;
+  const TABS: [Shelf, string][] = [
+    ['novo', `Novo${count(false) ? ` · ${count(false)}` : ''}`],
+    ['dominado', `Dominado${count(true) ? ` · ${count(true)}` : ''}`],
+    ['app', 'Músicas do app'],
+  ];
   const q = plain(query.trim());
+  const mine = items.filter((x) => x.known === (shelf === 'dominado'));
+  const mineShown = mine.filter((x) => plain(x.title).includes(q));
   const found = pieces.filter((p) => (q ? plain(`${p.title} ${p.composer}`).includes(q) : p.level === level));
+  const saved = new Set((scores ?? []).map((x) => x.id));
+  const search = (label: string) => (
+    <input
+      type="search"
+      value={query}
+      placeholder={label}
+      aria-label={label}
+      onChange={(e) => {
+        setQuery(e.target.value);
+        setShown(30);
+      }}
+    />
+  );
 
   return (
     <section className="page">
@@ -94,27 +191,90 @@ export default function RepertoireShelfPage({ settings, onOpenScores }: { settin
       </header>
 
       <div className="rep-tabs shelf-tabs" role="tablist" aria-label="Repertório">
-        {SHELVES.map(([id, label]) => (
+        {TABS.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={shelf === id} className={`rep-tab${shelf === id ? ' is-on' : ''}`} onClick={() => pick(id)}>
             {label}
           </button>
         ))}
       </div>
 
-      {shelf === 'pdf' && <PdfShelf onOpen={setPdf} />}
+      {shelf !== 'app' && scores !== null && (
+        <>
+          <div className="actions shelf-actions">
+            <button type="button" className={adding ? '' : 'btn-primary'} aria-expanded={adding} disabled={busy} onClick={() => setAdding((v) => !v)}>
+              {busy ? 'Guardando…' : adding ? 'Fechar' : '＋ Adicionar'}
+            </button>
+            {mine.length > 0 && (
+              <button type="button" className="btn-ghost" aria-pressed={edit} onClick={() => setEdit((v) => !v)}>
+                {edit ? 'Pronto' : 'Editar'}
+              </button>
+            )}
+          </div>
+          <input
+            ref={input}
+            type="file"
+            multiple
+            hidden
+            accept=".pdf,.zip,application/pdf,application/zip"
+            onChange={(e) => {
+              const files = [...(e.target.files ?? [])];
+              e.target.value = '';
+              void addFiles(files);
+            }}
+          />
+          {adding && (
+            <div className="actions shelf-actions shelf-add">
+              <button type="button" onClick={() => input.current?.click()}>PDF ou .zip</button>
+              <button type="button" onClick={() => pick('app')}>Música do app</button>
+              <button type="button" onClick={onOpenScores}>Criar ou importar</button>
+            </div>
+          )}
+          {msg && <p className="small center" role="status">{msg}</p>}
+          {mine.length === 0 && (
+            <p className="muted center">{shelf === 'novo' ? 'Nada aqui ainda.' : 'Quando uma música já estiver na mão, toque em Mover e ela vem para cá.'}</p>
+          )}
+          {mine.length > 8 && search('Procurar')}
+          <ul className="pdf-list">
+            {mineShown.map((x) => (
+              <li key={x.key}>
+                <button type="button" className="pdf-item shelf-piece" onClick={x.open}>
+                  <strong>{x.title}</strong>
+                  <span className="muted small">{x.kind}</span>
+                </button>
+                {edit ? (
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => {
+                      if (!x.ask || confirm(x.ask)) void x.remove().then(reload);
+                    }}
+                  >
+                    {x.ask ? 'Excluir' : 'Tirar'}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    aria-label={`Mover ${x.title} para ${x.known ? 'Novo' : 'Dominado'}`}
+                    title={`Mover para ${x.known ? 'Novo' : 'Dominado'}`}
+                    onClick={() => {
+                      setMsg(`"${x.title}" foi para ${x.known ? 'Novo' : 'Dominado'}.`);
+                      void x.move().then(reload);
+                    }}
+                  >
+                    Mover
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          {mine.length > 0 && mineShown.length === 0 && <p className="muted center">Nada com esse nome.</p>}
+        </>
+      )}
 
       {shelf === 'app' && (
         <>
-          <input
-            type="search"
-            value={query}
-            placeholder="Procurar música ou compositor"
-            aria-label="Procurar música ou compositor"
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setShown(30);
-            }}
-          />
+          {search('Procurar música ou compositor')}
           {!q && (
             <div className="rep-tabs shelf-tabs" role="group" aria-label="Nível">
               <span className="muted">Nível</span>
@@ -136,21 +296,34 @@ export default function RepertoireShelfPage({ settings, onOpenScores }: { settin
             </div>
           )}
           <ul className="pdf-list">
-            {found.slice(0, shown).map((p) => (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  className="pdf-item shelf-piece"
-                  onClick={() => {
-                    setOpen(pieceScore(p));
-                    window.scrollTo(0, 0);
-                  }}
-                >
-                  <strong>{p.title}</strong>
-                  <span className="muted small">{p.composer}</span>
-                </button>
-              </li>
-            ))}
+            {found.slice(0, shown).map((p) => {
+              const has = saved.has(appId(p));
+              return (
+                <li key={p.id}>
+                  <button
+                    type="button"
+                    className="pdf-item shelf-piece"
+                    onClick={() => {
+                      setOpen(pieceScore(p));
+                      window.scrollTo(0, 0);
+                    }}
+                  >
+                    <strong>{p.title}</strong>
+                    <span className="muted small">{p.composer}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    disabled={has}
+                    aria-label={has ? `${p.title} já está no seu repertório` : `Guardar ${p.title} em Novo`}
+                    title={has ? 'Já está no seu repertório' : 'Guardar em Novo'}
+                    onClick={() => void db.scores.put({ ...pieceScore(p), createdAt: Date.now() }).then(reload)}
+                  >
+                    {has ? '✓' : '＋'}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
           {found.length === 0 && <p className="muted center">Nada com esse nome.</p>}
           {found.length > shown && (
@@ -161,65 +334,6 @@ export default function RepertoireShelfPage({ settings, onOpenScores }: { settin
             </div>
           )}
         </>
-      )}
-
-      {shelf !== 'mine' ? null : all === null ? (
-        <p className="muted">Carregando…</p>
-      ) : mine.length === 0 ? (
-        <p className="muted">Nenhuma música aqui ainda. Toque em "＋ Adicionar" para trazer uma das suas partituras.</p>
-      ) : (
-        <div className="tool-list">
-          {mine.map((s) => (
-            <div key={s.id} className="tool-card shelf-card">
-              <button type="button" className="shelf-open" onClick={() => setOpen(s)}>
-                <span className="tool-icon" aria-hidden>
-                  ♫
-                </span>
-                <span>
-                  <strong>{s.title}</strong>
-                  <span className="muted">
-                    {meterLabel(s.meter)} · {keyLabel(s.fifths)} · {scoreNoteCount(s)} notas
-                  </span>
-                </span>
-              </button>
-              <button type="button" className="btn-ghost shelf-remove" title="Tirar do repertório (a partitura continua em Minhas partituras)" onClick={() => setIn(s, false)}>
-                Tirar
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {shelf === 'mine' && <div className="actions shelf-actions">
-        {others.length > 0 && (
-          <button type="button" className={adding ? '' : 'btn-primary'} aria-expanded={adding} onClick={() => setAdding(!adding)}>
-            {adding ? 'Fechar' : '＋ Adicionar'}
-          </button>
-        )}
-        <button type="button" onClick={onOpenScores}>
-          Criar ou importar
-        </button>
-      </div>}
-
-      {shelf === 'mine' && adding && others.length > 0 && (
-        <div className="hub-group">
-          <h2>Das suas partituras</h2>
-          <div className="tool-list">
-            {others.map((s) => (
-              <button key={s.id} type="button" className="tool-card" onClick={() => setIn(s, true)}>
-                <span className="tool-icon" aria-hidden>
-                  ＋
-                </span>
-                <span>
-                  <strong>{s.title}</strong>
-                  <span className="muted">
-                    {meterLabel(s.meter)} · {keyLabel(s.fifths)} · {scoreNoteCount(s)} notas
-                  </span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
       )}
     </section>
   );

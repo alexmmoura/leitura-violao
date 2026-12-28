@@ -27,7 +27,7 @@ export interface ScoreNote {
   readonly loc?: FretLocation;
   /**
    * Outras notas do acorde, abaixo de `written` (Guitar Pro, MIDI, transcrição).
-   * Os exercícios leem só a nota principal (a melodia); a aba Meu repertório mostra tudo.
+   * Os exercícios leem só a nota principal (a melodia); o Repertório mostra tudo.
    */
   readonly chord?: readonly ChordTone[];
 }
@@ -51,8 +51,8 @@ export interface ScoreDef {
   readonly createdAt: number;
   /** Avisos da importação (ex.: acordes reduzidos à nota mais aguda). */
   readonly warnings?: readonly string[];
-  /** Está em "Meu repertório" (músicas guardadas para tocar, sem exercício). */
-  readonly inRepertoire?: boolean;
+  /** Está em "Dominado" no Repertório (ausente = "Novo"). */
+  readonly known?: boolean;
 }
 
 /** Figuras com desenho simples, da maior para a menor. */

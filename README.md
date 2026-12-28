@@ -79,7 +79,7 @@ O passo a passo completo de cada função está dentro do app, em **Como estudar
 | **Guia "Como estudar"** dentro do app: rotina diária, ordem de estudo, cola da posição aberta e passo a passo de cada tela | ✅ |
 | **Cores ao vivo** na leitura com metrônomo (clique no braço, violão ou voz): cada nota fica verde/amarela/vermelha na hora, com placar | ✅ |
 | **Solfejo**: o microfone ouve a voz e aceita a nota certa em qualquer oitava (estático e com cursor); botão "Nota inicial" | ✅ com testes (lógica; **voz real não testada**) |
-| **Minhas partituras**: criar marcando notas no braço virtual (figuras, pausas, ligaduras, barras automáticas), colar tablatura em texto, importar MusicXML (.musicxml/.xml/.mxl do MuseScore, Guitar Pro…); praticar em todos os modos; entram no backup | ✅ com testes (quiálteras ainda não) |
+| **Repertório → ＋ Adicionar → Criar ou importar**: criar marcando notas no braço virtual (figuras, pausas, ligaduras, barras automáticas), colar tablatura em texto, importar MusicXML (.musicxml/.xml/.mxl do MuseScore, Guitar Pro…); praticar em todos os modos; entram no backup | ✅ com testes (quiálteras ainda não) |
 | **Visual 2**: tema preto, 4 abas (Estudar, Ferramentas, Teoria, Mais) — barra inferior no celular, lateral no computador —, listas de cartões, telas adaptadas a celular (braço e pauta rolam de lado) | ✅ |
 | **Ferramentas** (12): braço com notas/intervalos, escalas (16), calculadora e audição de intervalos, calculadora de acordes pelo braço, campo harmônico, funções harmônicas, substituição, similaridade, inversão, progressões e cadências, ciclo das quintas, piano virtual | ✅ com testes do núcleo |
 | **Teoria**: 17 textos próprios de consulta | ✅ |

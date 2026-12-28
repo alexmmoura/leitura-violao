@@ -10,6 +10,8 @@ export interface PdfRecord {
   title: string;
   addedAt: number;
   size: number;
+  /** Está em "Dominado" no Repertório (ausente = "Novo"). */
+  known?: boolean;
 }
 interface PdfFile {
   id: string;
@@ -34,6 +36,7 @@ export async function listPdfs(): Promise<PdfRecord[]> {
   return all.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR', { numeric: true }));
 }
 export const pdfData = async (id: string): Promise<ArrayBuffer | undefined> => (await pdfDb.files.get(id))?.data;
+export const movePdf = (id: string, known: boolean) => pdfDb.info.update(id, { known });
 export async function deletePdf(id: string): Promise<void> {
   await pdfDb.transaction('rw', pdfDb.info, pdfDb.files, async () => {
     await pdfDb.info.delete(id);

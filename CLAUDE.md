@@ -30,7 +30,7 @@ vivo. Só existe no desenvolvimento; não vai para o site.
 - **Mudou algo nativo** (plugin novo, permissão, `android/`, `capacitor.config.ts`)?
   Suba `clavesMinApk` no `package.json` para essa versão e lance a etiqueta: aí o app
   oferece baixar o .apk novo em vez de atualizar só as telas.
-- **Transcrição de áudio** (Minhas partituras → Transcrever áudio): o app manda o áudio
+- **Transcrição de áudio** (Repertório → ＋ Adicionar → Criar ou importar): o app manda o áudio
   para `transcricao/servico.py` (MuScriptor, no Modal do usuário, placa T4) e recebe um MIDI
   por instrumento; `src/core/score/midi.ts` vira partitura de uma voz + tablatura. Publicado
   pelo workflow `transcricao.yml` (secrets `MODAL_TOKEN_ID`/`MODAL_TOKEN_SECRET`). Endereço e
@@ -54,7 +54,8 @@ vivo. Só existe no desenvolvimento; não vai para o site.
 - Cores do acerto no braço (`byRegister` em `Fretboard.tsx`): azul grave, verde médio, amarelo
   agudo; vermelho é sempre erro. A região troca no Dó (mapa do professor do usuário).
 - **Repertório** (`RepertoireShelfPage.tsx`) é só para tocar com o violão na mão: nada para responder nem
-  clicar. Junta as músicas do app, os PDFs e as partituras do aluno; o exercício fica em Estudar.
+  clicar. Prateleiras **Novo** e **Dominado** (botão "Mover") juntam músicas do app, PDFs e partituras do
+  aluno; "＋ Adicionar" abre PDF, música do app ou Criar ou importar (`ScoresPage`). Exercício fica em Estudar.
 - Módulo avulso abre na escolha das opções + "Começar" (`useStart`).
 
 ## Como o usuário quer as telas no celular (decidido junto, nov/2026)

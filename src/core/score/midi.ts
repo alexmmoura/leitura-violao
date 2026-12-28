@@ -239,7 +239,7 @@ function meterOf(ts: MidiFile['timeSig'], warnings: string[]): Meter {
 /**
  * Converte uma parte do MIDI numa partitura do Claves: semicolcheia como menor figura;
  * a nota mais aguda de cada ataque é a melodia (a que os exercícios leem) e as outras
- * ficam guardadas como acorde (a aba Meu repertório mostra o acorde inteiro);
+ * ficam guardadas como acorde (o Repertório mostra o acorde inteiro);
  * notas fora da extensão do violão vão para a oitava mais próxima.
  */
 export function midiPartToScore(file: MidiFile, part: MidiPart, inst: Instrument, title: string): ImportedScore {
@@ -301,7 +301,7 @@ export function midiPartToScore(file: MidiFile, part: MidiPart, inst: Instrument
   const tail = cursor % barUnits;
   if (tail) notes.push({ units: barUnits - tail, rest: true, written: null });
 
-  if (chords) warnings.push(`${chords} acorde(s): nos exercícios vale a nota mais aguda (a melodia); em Meu repertório a tablatura mostra o acorde inteiro.`);
+  if (chords) warnings.push(`${chords} acorde(s): nos exercícios vale a nota mais aguda (a melodia); no Repertório a tablatura mostra o acorde inteiro.`);
   if (moved) warnings.push(`${moved} nota(s) fora da extensão do violão foram mudadas de oitava.`);
   const fifths = estimateFifths(part.notes);
   return { title, fifths, meter, measures: splitIntoMeasures(notes, meter), warnings };

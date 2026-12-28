@@ -178,7 +178,7 @@ export default function GuidePage({ go, settings }: { go: (p: GuideTarget) => vo
           </li>
         </ul>
         <p>
-          E em <Go to="scores">Minhas partituras</Go> você coloca as suas próprias músicas: marcando as notas no braço virtual, colando uma tablatura ou importando
+          E em <strong>Repertório → ＋ Adicionar</strong> você coloca as suas próprias músicas: marcando as notas no braço virtual, colando uma tablatura ou importando
           um arquivo do MuseScore/Guitar Pro.
         </p>
         <p>
@@ -310,7 +310,7 @@ export default function GuidePage({ go, settings }: { go: (p: GuideTarget) => vo
             Nos <Go to="flashcards">Flashcards</Go> e em Meu treinamento, use <strong>🎤 Responder tocando no violão</strong>.
           </li>
           <li>
-            Toque as suas músicas em <Go to="scores">Minhas partituras</Go> no modo “No violão ou cantando”, com o microfone ligado.
+            Toque as suas músicas em <Go to="scores">Criar ou importar</Go> → Praticar, no modo “No violão ou cantando”, com o microfone ligado.
           </li>
         </ol>
         <p className="muted small">Regra de ouro: um pouco todo dia costuma render mais que muito uma vez por semana. As revisões são agendadas para o dia certo.</p>
@@ -594,12 +594,16 @@ export default function GuidePage({ go, settings }: { go: (p: GuideTarget) => vo
         </p>
       </Sec>
 
-      <Sec id="g-obras" title="Minhas partituras (suas músicas e tabs)">
+      <Sec id="g-obras" title="Repertório (suas músicas, tabs e PDFs)">
+        <p>
+          O <strong>Repertório</strong> é para pegar o violão e tocar. Guarde as músicas em <strong>Novo</strong>; quando uma já estiver na mão, toque em{" "}
+          <strong>Mover</strong> e ela vai para <strong>Dominado</strong> (e volta do mesmo jeito).
+        </p>
         <p>Transforme qualquer música sua em exercício de leitura — com os mesmos modos acima (clicar no braço, tocar no violão, cantar).</p>
         <h3>Criar marcando no braço virtual</h3>
         <ol>
           <li>
-            <Go to="scores">Minhas partituras</Go> → <strong>✏️ Criar marcando no braço</strong>. Dê um título e escolha tonalidade e compasso.
+            <strong>Repertório → ＋ Adicionar</strong> → <Go to="scores">Criar ou importar</Go> → <strong>✏️ Criar marcando no braço</strong>. Dê um título e escolha tonalidade e compasso.
           </li>
           <li>
             Escolha a <strong>figura</strong> da próxima nota (teclas <kbd>1</kbd> semibreve, <kbd>2</kbd> mínima, <kbd>3</kbd> semínima, <kbd>4</kbd> colcheia,{' '}
@@ -626,11 +630,11 @@ export default function GuidePage({ go, settings }: { go: (p: GuideTarget) => vo
           <li>
             <strong>📄 Importar arquivo MusicXML</strong> → escolha o arquivo → confira a pré-visualização e os avisos → Salvar.
           </li>
-          <li>Tem a partitura só em PDF? Guarde em <strong>Repertório → PDFs</strong> para ler e tocar junto (o app não confere as notas de um PDF). O app usa a primeira parte e a voz principal; acordes viram a nota mais aguda; a digitação da tablatura do arquivo é aproveitada. Quiálteras (tercinas) ainda não são aceitas.</li>
+          <li>Tem a partitura só em PDF? Guarde em <strong>Repertório → ＋ Adicionar → PDF ou .zip</strong> para ler e tocar junto (o app não confere as notas de um PDF). O app usa a primeira parte e a voz principal; acordes viram a nota mais aguda; a digitação da tablatura do arquivo é aproveitada. Quiálteras (tercinas) ainda não são aceitas.</li>
         </ol>
         <h3>Praticar</h3>
         <p>
-          Na lista, <strong>Praticar</strong> → escolha o modo (como na Leitura) → Começar. Os últimos resultados de cada música aparecem ao lado. Partituras próprias não
+          Em Criar ou importar, na lista, <strong>Praticar</strong> → escolha o modo (como na Leitura) → Começar. Os últimos resultados de cada música aparecem ao lado. Partituras próprias não
           entram nas revisões automáticas, e sim no seu próprio histórico.
         </p>
       </Sec>

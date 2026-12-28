@@ -54,7 +54,7 @@ export interface MelodyEvent {
   readonly tiedFromPrev: boolean;
   /**
    * Demais notas do acorde (abaixo da principal), só nas partituras do aluno.
-   * Os exercícios ignoram; a tela de tocar (Meu repertório) desenha o acorde inteiro.
+   * Os exercícios ignoram; a tela de tocar (Repertório) desenha o acorde inteiro.
    */
   readonly extra?: readonly ChordExtra[];
 }

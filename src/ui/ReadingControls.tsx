@@ -1,6 +1,6 @@
 import type { ReadingMode } from './ReadingSession';
 
-/** Opções de "como ler" — compartilhadas pela Leitura de partituras e por Minhas partituras. */
+/** Opções de "como ler" — compartilhadas pela Leitura de partituras e pelas partituras do aluno. */
 export interface ReadingOptions {
   mode: ReadingMode;
   bpm: number;

@@ -22,7 +22,7 @@ import ReadingModeFieldset, { DEFAULT_READING_OPTIONS, type ReadingOptions } fro
 import ReadingSession from './ReadingSession';
 
 /**
- * Minhas partituras — as músicas e exercícios do próprio aluno, de três jeitos:
+ * Criar ou importar (aberta pelo "＋ Adicionar" do Repertório) — as músicas do próprio aluno:
  *  1. criar marcando as notas no braço virtual;
  *  2. colar uma tablatura em texto;
  *  3. importar MusicXML (.musicxml/.xml/.mxl) exportado do MuseScore, Guitar Pro etc.
@@ -32,15 +32,6 @@ type View = { kind: 'list' } | { kind: 'editor'; edit?: ScoreDef } | { kind: 'ta
 
 const SOURCE_LABEL: Record<ScoreSource, string> = { editor: 'criada no braço', tab: 'tablatura', musicxml: 'MusicXML', audio: 'transcrição de áudio', guitarpro: 'Guitar Pro', midi: 'MIDI' };
 
-/** "Já guardar em Meu repertório" ao salvar: lembra a última escolha neste aparelho. */
-const REP_KEY = 'claves-salvar-no-repertorio';
-const loadRepDefault = () => {
-  try {
-    return localStorage.getItem(REP_KEY) !== '0';
-  } catch {
-    return true;
-  }
-};
 const KEYS = Array.from({ length: 15 }, (_, i) => i - 7);
 
 function useScores() {
@@ -78,7 +69,7 @@ function MeterKeySelects({ fifths, meter, setFifths, setMeter }: { fifths: numbe
   );
 }
 
-export default function ScoresPage({ settings, sharedAudio = null, onSharedAudioUsed }: { settings: Settings; sharedAudio?: File | null; onSharedAudioUsed?: () => void }) {
+export default function ScoresPage({ settings, sharedAudio = null, onSharedAudioUsed, onSaved }: { settings: Settings; onSaved?: () => void; sharedAudio?: File | null; onSharedAudioUsed?: () => void }) {
   const inst = useMemo(() => makeGuitar({ frets: settings.frets }), [settings.frets]);
   const [view, setView] = useState<View>(sharedAudio ? { kind: 'audio' } : { kind: 'list' });
   useEffect(() => {
@@ -86,30 +77,21 @@ export default function ScoresPage({ settings, sharedAudio = null, onSharedAudio
   }, [sharedAudio]);
   const { list, reload } = useScores();
 
-  const [toRep, setToRep] = useState(loadRepDefault);
-  const setRep = (v: boolean) => {
-    setToRep(v);
-    try {
-      localStorage.setItem(REP_KEY, v ? '1' : '0');
-    } catch {
-      /* sem armazenamento: vale só agora */
-    }
-  };
   const save = async (s: ScoreDef) => {
-    // editar não tira a música de Meu repertório; música nova vai se a caixinha estiver marcada
+    // música nova entra em "Novo" no Repertório; editar não muda a prateleira
     const old = await db.scores.get(s.id);
-    await db.scores.put({ ...s, inRepertoire: old ? !!old.inRepertoire : toRep });
+    await db.scores.put({ ...s, known: !!old?.known });
     reload();
     setView({ kind: 'list' });
+    if (!old) onSaved?.();
   };
 
   return (
     <section className="page">
       <header className="page-head">
-        <h1>Minhas partituras</h1>
+        <h1>Criar ou importar</h1>
         <p className="muted">
-          Suas músicas e exercícios: crie marcando as notas no braço, cole uma tablatura ou importe um arquivo (PDFs ficam em Repertório). Depois pratique com os mesmos modos da
-          leitura — clicando no braço, tocando no violão ou cantando.
+          O que você salvar aqui entra em Novo, no Repertório.
         </p>
       </header>
 
@@ -138,10 +120,10 @@ export default function ScoresPage({ settings, sharedAudio = null, onSharedAudio
             </button>
           </div>
 
-          <h2>Salvas</h2>
+          <h2>Já criadas</h2>
           {list === null ? (
             <p className="muted">Carregando…</p>
-          ) : list.length === 0 ? (
+          ) : !list.some((s) => !s.id.startsWith('rep-')) ? (
             <p className="muted">Nenhuma ainda. Comece criando uma no braço ou colando uma tablatura.</p>
           ) : (
             <table>
@@ -155,7 +137,7 @@ export default function ScoresPage({ settings, sharedAudio = null, onSharedAudio
                 </tr>
               </thead>
               <tbody>
-                {list.map((s) => (
+                {list.filter((s) => !s.id.startsWith('rep-')).map((s) => (
                   <tr key={s.id}>
                     <td>
                       <strong>{s.title}</strong>
@@ -175,14 +157,6 @@ export default function ScoresPage({ settings, sharedAudio = null, onSharedAudio
                         </button>
                         <button
                           type="button"
-                          aria-pressed={!!s.inRepertoire}
-                          title={s.inRepertoire ? 'Tirar de Meu repertório' : 'Guardar em Meu repertório, para tocar'}
-                          onClick={() => void db.scores.update(s.id, { inRepertoire: !s.inRepertoire }).then(reload)}
-                        >
-                          {s.inRepertoire ? '✓ No repertório' : '＋ Repertório'}
-                        </button>
-                        <button
-                          type="button"
                           className="btn-ghost"
                           onClick={() => {
                             if (confirm(`Excluir "${s.title}"? Isso não pode ser desfeito.`)) void db.scores.delete(s.id).then(reload);
@@ -197,15 +171,10 @@ export default function ScoresPage({ settings, sharedAudio = null, onSharedAudio
               </tbody>
             </table>
           )}
-          <p className="muted small">As partituras ficam neste aparelho (abrem sem internet) e entram no backup (Configurações → Exportar backup). "＋ Repertório" guarda a música em Repertório, para tocar.</p>
+          <p className="muted small">As partituras ficam neste aparelho (abrem sem internet) e entram no backup (Configurações → Exportar backup).</p>
         </>
       )}
 
-      {['editor', 'tab', 'audio', 'gp', 'file'].includes(view.kind) && !(view.kind === 'editor' && view.edit) && (
-        <label className="rep-toggle">
-          <input type="checkbox" checked={toRep} onChange={(e) => setRep(e.target.checked)} /> Ao salvar, já guardar em <strong>♫ Meu repertório</strong>
-        </label>
-      )}
       {view.kind === 'gp' && <TabFileImport inst={inst} settings={settings} onSave={(s) => void save(s)} onCancel={() => setView({ kind: 'list' })} />}
       {view.kind === 'editor' && <Editor inst={inst} settings={settings} edit={view.edit} onSave={save} onCancel={() => setView({ kind: 'list' })} />}
       {view.kind === 'tab' && <TabImport inst={inst} settings={settings} onSave={save} onCancel={() => setView({ kind: 'list' })} />}

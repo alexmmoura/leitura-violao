@@ -21,7 +21,9 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 ## 1.26.0 — 28/12/2026
 
-- **Repertório é o lugar de só tocar:** as músicas do app (mais de 2 mil, por nível ou busca), seus PDFs e suas partituras ficam juntos ali, sem responder nada. Os PDFs saíram de Minhas partituras e estão em Repertório.
+- **Repertório é o lugar de só tocar**, sem responder nada. Suas músicas ficam em **Novo** ou **Dominado**, e o botão **Mover** passa de uma para a outra quantas vezes quiser.
+- **Músicas do app no Repertório:** mais de 2 mil, por nível ou busca; "＋" guarda em Novo.
+- **"Minhas partituras" saiu:** PDFs, criar no braço, colar tablatura, importar e transcrever entram pelo "＋ Adicionar" do Repertório. O que você já tinha salvo aparece em Novo.
 - **Música aberta em tela limpa:** a partitura com tablatura escolhe o tamanho para caber o máximo sem rolar. "Rolar" anda sozinho, sem som, no andamento escolhido no ⓘ; "Ouvir" toca.
 - Compassos com muitas notas ficam mais largos e não se embolam mais, também nos exercícios.
 

@@ -1,1 +1,0 @@
-import{x as e}from"./index-BCD5tBmH.js";var t=class extends e{async getPluginVersion(){return{version:`web`}}};export{t as CapacitorShareTargetWeb};

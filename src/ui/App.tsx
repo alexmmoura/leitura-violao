@@ -22,7 +22,7 @@ import EarPage from './EarPage';
 import QuizPage from './QuizPage';
 import GuidePage from './GuidePage';
 import ScoresPage from './ScoresPage';
-import RepertoireShelfPage from './RepertoireShelfPage';
+import RepertoireShelfPage, { showNewSongs } from './RepertoireShelfPage';
 import SettingsPage from './SettingsPage';
 import StatsPage from './StatsPage';
 import TheoryPage from './TheoryPage';
@@ -100,7 +100,6 @@ const STUDY: { group: string; items: Entry[] }[] = [
       { id: 'rhythmLessons', icon: '🥁', title: 'Leitura rítmica (lições)', about: '40 ritmos em ordem de dificuldade para bater no tempo.' },
       { id: 'rhythm', icon: '🎲', title: 'Ritmo livre', about: 'Ritmos novos sorteados por nível e reconhecimento de figuras.' },
       { id: 'flashcards', icon: '⚡', title: 'Leitura imediata de notas', about: 'Flashcards: nota na pauta ↔ lugar no braço, avulsas ou de uma escala.' },
-      { id: 'scores', icon: '📚', title: 'Minhas partituras', about: 'Suas músicas: crie no braço, cole uma tab ou importe MusicXML.' },
     ],
   },
   {
@@ -129,9 +128,9 @@ const MORE: Entry[] = [
   { id: 'guide', icon: '🧭', title: 'Como estudar (guia)', about: 'O manual completo do app.' },
 ];
 
-const PARENT: Partial<Record<PageId, TabId>> = { stats: 'more', mic: 'more', settings: 'more' };
+const PARENT: Partial<Record<PageId, TabId>> = { scores: 'songs', stats: 'more', mic: 'more', settings: 'more' };
 const tabOf = (p: PageId): TabId => (TABS.some((t) => t.id === p) ? (p as TabId) : (PARENT[p] ?? 'home'));
-const titleOf = (p: PageId) => (p === 'today' ? 'Sessão de hoje' : ([...STUDY.flatMap((g) => g.items), ...MORE].find((e) => e.id === p)?.title ?? ''));
+const titleOf = (p: PageId) => (p === 'today' ? 'Sessão de hoje' : p === 'scores' ? 'Criar ou importar' : ([...STUDY.flatMap((g) => g.items), ...MORE].find((e) => e.id === p)?.title ?? ''));
 
 export default function App() {
   const [settings, update] = useSettings();
@@ -177,7 +176,7 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onShow);
   }, []);
 
-  // áudio compartilhado de outro app (Android): abre a transcrição em Minhas partituras
+  // áudio compartilhado de outro app (Android): abre a transcrição em Criar ou importar
   const [sharedAudio, setSharedAudio] = useState<File | null>(null);
   useEffect(
     () =>
@@ -280,7 +279,7 @@ export default function App() {
         {page === 'tools' && <ToolsPage settings={settings} />}
         {page === 'theory' && <TheoryPage />}
         {page === 'guide' && <GuidePage go={navigate} settings={settings} />}
-        {page === 'scores' && <ScoresPage settings={settings} sharedAudio={sharedAudio} onSharedAudioUsed={() => setSharedAudio(null)} />}
+        {page === 'scores' && <ScoresPage settings={settings} sharedAudio={sharedAudio} onSharedAudioUsed={() => setSharedAudio(null)} onSaved={() => { showNewSongs(); navigate('songs'); }} />}
         {page === 'mic' && <MicPage settings={settings} update={update} />}
         {page === 'training' && <MyTrainingPage settings={settings} onReview={goReview} />}
         {page === 'flashcards' && <PracticePage settings={settings} />}

@@ -364,7 +364,7 @@ button.wide { min-width: 0; }
 .live-score .warn { color: var(--warn); }
 .live-score .bad { color: var(--bad); }
 
-/* Minhas partituras */
+/* Criar ou importar */
 button.is-selected { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 .dur-row { flex-wrap: wrap; }
 .dur-sym { font-size: 1.15em; line-height: 1; }
@@ -783,15 +783,10 @@ fieldset { border-radius: 16px; }
   .reading .melody-host.is-follow { max-height: calc(100dvh - 166px) !important; }
 }
 
-/* --- Meu repertório --- */
-.shelf-card { display: flex; align-items: center; gap: 8px; padding: 0; }
-.shelf-open { flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; background: transparent; border: 0; padding: 12px 14px; color: inherit; }
-.shelf-open > span:last-child { display: flex; flex-direction: column; gap: 2px; }
-.shelf-remove { margin-right: 8px; }
-.shelf-actions { justify-content: center; margin-top: 14px; }
+/* --- Repertório --- */
+.shelf-actions { justify-content: center; }
 .play-head, .play-controls { justify-content: center; }
 .play-controls input[type='range'] { vertical-align: middle; }
-.rep-toggle { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4px 0 12px; }
 
 /* ---------- campo harmônico ---------- */
 .field-stage { display: flex; flex-direction: column; gap: 12px; }
@@ -1037,9 +1032,7 @@ button:is(.is-right, .is-wrong):disabled { opacity: 1; }
 .field-help dd { margin: 0; }
 .field-help p { margin: 8px; }
 
-/* PDFs em Minhas partituras */
-.pdf-shelf { display: flex; flex-direction: column; gap: 10px; }
-.pdf-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* PDFs e lista do Repertório */
 .pdf-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
 .pdf-list li { display: flex; gap: 6px; }
 .pdf-item { flex: 1; min-width: 0; text-align: left; padding: 12px 14px; overflow-wrap: anywhere; }
@@ -1051,10 +1044,10 @@ button:is(.is-right, .is-wrong):disabled { opacity: 1; }
 .pdf-page { flex: none; background: #fff; border-radius: 6px; overflow: hidden; }
 .pdf-page canvas { display: block; width: 100%; height: 100%; }
 
-/* Repertório: três prateleiras, só para tocar */
-.shelf-tabs { justify-content: center; margin: 4px 0 14px; }
+/* Repertório: Novo, Dominado e músicas do app */
+.shelf-tabs { justify-content: center; }
 .shelf-piece { display: flex; flex-direction: column; gap: 2px; }
-.page > input[type='search'], .pdf-shelf > input { width: 100%; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+.page > input[type='search'] { width: 100%; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
 .play-view .vf-tabnote text, .play-view .vf-tabNote text { font: 700 16px var(--font, system-ui), sans-serif !important; transform: translateY(1.5px); }
 @media (orientation: landscape) and (max-height: 520px) {
   .is-focus .pdf-bar { position: relative; z-index: 11; margin: -52px 0 0 210px; }
