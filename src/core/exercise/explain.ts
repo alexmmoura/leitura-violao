@@ -30,51 +30,35 @@ export function staffPlace(p: SpelledPitch): string {
 }
 
 /**
- * Cada linha começa com um rótulo ("Pedida:", "Você marcou:", "Como achar:", "Dica:")
- * para ficar claro a que se refere cada informação.
+ * Só o que a tela ainda não mostra (o nome da nota e os lugares já aparecem no resultado e no
+ * braço). Cada linha começa com um rótulo: "Você marcou:", "No braço:", "Como achar:", "Dica:".
  */
 export function explainQuestion(q: NoteQuestion, inst: Instrument, opts: ExplainOptions, answer?: FretLocation, error?: ErrorCode): string[] {
-  // em vez do número da oitava, a região: "Fá grave", "Fá médio"…
   const name = (p: SpelledPitch) => registerName(p, inst, opts.naming);
   const short = (p: SpelledPitch) => pitchName(p, { naming: opts.naming, withOctave: false });
   const lines: string[] = [];
 
-  lines.push(`Pedida: ${name(q.written)} (${staffPlace(q.written)}) → ${q.valid.map(locationLabel).join(' ou ')}.`);
-
   if (answer && error) {
     const marked = preferredSpelling(soundingAt(answer, inst) - inst.transposition);
-    lines.push(
-      error === 'OUT_OF_CONSTRAINTS'
-        ? `Você marcou: ${locationLabel(answer)} → é a nota certa, mas fora da região pedida (${positionLabel(q.constraints.position)}).`
-        : `Você marcou: ${locationLabel(answer)} → é um ${name(marked)}.`,
-    );
+    // do Mi5 para cima é tudo "agudo": aí a diferença é a oitava
+    const octave = error === 'OCTAVE' && name(marked) === name(q.written) ? (soundingAt(answer, inst) > q.sounding ? ', uma oitava acima' : ', uma oitava abaixo') : '';
+    lines.push(error === 'OUT_OF_CONSTRAINTS' ? `Você marcou: a nota certa, fora da ${positionLabel(q.constraints.position)}.` : `Você marcou: ${name(marked)}${octave}.`);
   }
 
-  lines.push(`No braço: ${neckCount(q.written, inst, opts.naming)}`);
+  lines.push(`No braço: ${neckCount(q.written, inst)}`);
 
   const first = q.valid[0];
   const str = first ? inst.strings[first.string - 1] : undefined;
-  if (first && str) {
-    if (first.fret === 0) lines.push(`Como achar: é a própria corda ${first.string} solta.`);
-    else {
-      const open = short(preferredSpelling(str.openMidi));
-      const n = first.fret;
-      // casas poucas: mostra o caminho nota a nota; muitas: só a contagem
-      const path = Array.from({ length: n }, (_, i) => (i === n - 1 ? short(q.written) : short(preferredSpelling(str.openMidi + i + 1))));
-      lines.push(
-        n <= 5
-          ? `Como achar: a corda ${first.string} solta é ${open}; suba ${n} ${n > 1 ? 'casas' : 'casa'}: ${path.join(', ')}.`
-          : `Como achar: a corda ${first.string} solta é ${open}; suba ${n} casas (cada casa = meio tom) até ${short(q.written)}.`,
-      );
-    }
+  if (answer && error && first && str) {
+    const open = short(preferredSpelling(str.openMidi));
+    lines.push(first.fret === 0 ? `Como achar: corda ${first.string} solta.` : `Como achar: corda ${first.string} solta (${open}) + ${first.fret} ${first.fret > 1 ? 'casas' : 'casa'}.`);
   }
 
-  if (q.alterSource === 'key') lines.push('Dica: o sustenido/bemol desta nota vem da armadura (não aparece ao lado da nota).');
+  if (q.alterSource === 'key') lines.push('Dica: o acidente vem da armadura.');
   if (answer && error) {
-    if (error === 'OCTAVE') lines.push('Dica: o nome está certo, mas a região não (grave, médio, agudo) — conte as linhas suplementares.');
+    if (error === 'OCTAVE') lines.push('Dica: conte as linhas suplementares.');
     if (error === 'KEY_ACCIDENTAL') lines.push('Dica: a armadura vale para todas as oitavas da nota.');
-    if (error === 'OUT_OF_CONSTRAINTS') lines.push('Dica: procure o mesmo som dentro da posição.');
-    if (error === 'LINE_SPACE') lines.push('Dica: confira se é linha ou espaço — errar por uma terça costuma vir de contar mal as linhas.');
+    if (error === 'LINE_SPACE') lines.push('Dica: confira se é linha ou espaço.');
   }
   return lines;
 }

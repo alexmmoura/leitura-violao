@@ -1,5 +1,5 @@
 import { createRng, type Rng } from '../exercise/rng';
-import { DEGREE_ROMAN, fieldChords, keyName, type FieldFamily, type FieldKey } from '../harmony/field';
+import { DEGREE_NAMES, DEGREE_ROMAN, fieldChords, keyName, type FieldFamily, type FieldKey } from '../harmony/field';
 import { generateMeasure, measureSize, type Meter, type RhythmEvent } from '../rhythm/rhythm';
 import { chordSymbol, chordTones, type Chord, type ChordQuality } from '../theory/chords';
 import { parseIntervalCode, transpose } from '../theory/intervals';
@@ -95,7 +95,7 @@ const sp = (letter: SpelledPitch['letter'], alter: SpelledPitch['alter'] = 0, oc
 const MAJOR_TONICS: readonly SpelledPitch[] = [sp('C'), sp('G'), sp('D'), sp('A'), sp('E'), sp('F'), sp('B', -1), sp('E', -1), sp('A', -1)];
 const MAJOR_FIFTHS: Readonly<Record<string, number>> = { C: 0, G: 1, D: 2, A: 3, E: 4, F: -1, 'B♭': -2, 'E♭': -3, 'A♭': -4 };
 
-export const DEGREE_NAMES = ['Tônica', 'Supertônica', 'Mediante', 'Subdominante', 'Dominante', 'Superdominante', 'Sensível'] as const;
+export { DEGREE_NAMES };
 
 const SEMITONES: Readonly<Record<ChordQuality, readonly number[]>> = {
   maj: [0, 4, 7],

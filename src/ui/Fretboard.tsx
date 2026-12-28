@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { soundingAt, type FretLocation, type Instrument } from '../core/instrument/instrument';
+import { REGISTER_LABEL, registerIndex } from '../core/instrument/register';
 import type { FretWindow } from '../core/instrument/position';
 import { letterName, alterSymbol } from '../core/theory/pitch';
 import { preferredSpelling } from '../core/theory/spelling';
@@ -32,6 +33,8 @@ interface Props {
   requiredString?: number;
   pendingString?: number | null;
   /** `timeStamp` = event.timeStamp (relógio do performance.now), para avaliar o tempo do clique. */
+  /** Pinta os acertos pela região da nota (grave, médio, agudo) e mostra a legenda. */
+  byRegister?: boolean;
   onCellClick?: (loc: FretLocation, timeStamp: number) => void;
   disabled?: boolean;
 }
@@ -55,7 +58,9 @@ function subscribeTall(cb: () => void) {
 }
 const isTall = () => typeof matchMedia !== 'undefined' && matchMedia(TALL_QUERY).matches;
 
-function Fretboard({ inst, settings, heat, window: win, marks = [], requiredString, pendingString, onCellClick, disabled }: Props) {
+function Fretboard({ inst, settings, heat, window: win, marks = [], requiredString, pendingString, onCellClick, disabled, byRegister }: Props) {
+  const regOf = (m: Mark) => (byRegister && (m.kind === 'valid' || m.kind === 'correct' || m.kind === 'muted') ? registerIndex(soundingAt(m.loc, inst), inst) : null);
+  const regs = new Set(marks.map(regOf));
   const n = inst.frets;
   const H = useSyncExternalStore(subscribeTall, isTall, () => false) ? H_TALL : H_NORMAL;
   const BOTTOM = H - 44;
@@ -109,6 +114,25 @@ function Fretboard({ inst, settings, heat, window: win, marks = [], requiredStri
   const gap = (BOTTOM - TOP) / (nStrings - 1);
   const stringY = (s: number) => (settings.string1OnTop ? TOP + (s - 1) * gap : TOP + (nStrings - s) * gap);
   const cellCenter = (fret: number) => (fret === 0 ? nut - OPEN_W / 2 : (fretX[fret - 1]! + fretX[fret]!) / 2);
+  // sem posição definida: desliza até as notas marcadas quando nenhuma está à vista; num acorde
+  // só para olhar (braço sem clique), quando falta alguma
+  const showAll = !onCellClick && marks.every((m) => m.kind === 'selected');
+  const markFrets = win ? '' : marks.map((m) => m.loc.fret).join(',');
+  useEffect(() => {
+    if (!markFrets) return;
+    const id = requestAnimationFrame(() => {
+      const sc = scroller.current;
+      if (!sc || sc.scrollWidth <= sc.clientWidth + 1) return;
+      const xs = markFrets.split(',').map((x) => (X(cellCenter(Number(x))) * sc.scrollWidth) / W);
+      const seen = (x: number) => x > sc.scrollLeft + 12 && x < sc.scrollLeft + sc.clientWidth - 12;
+      if (showAll ? xs.every(seen) : xs.some(seen)) return;
+      const [lo, hi] = [Math.min(...xs), Math.max(...xs)];
+      const mid = showAll && hi - lo < sc.clientWidth - 24 ? (lo + hi) / 2 : xs[0]!;
+      sc.scrollTo({ left: Math.max(0, mid - sc.clientWidth / 2), behavior: 'smooth' });
+    });
+    return () => cancelAnimationFrame(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [markFrets, H]);
   const cellBounds = (fret: number): [number, number] => (fret === 0 ? [LABEL_W, nut] : [fretX[fret - 1]!, fretX[fret]!]);
 
   const rect = (x1: number, x2: number) => {
@@ -124,6 +148,7 @@ function Fretboard({ inst, settings, heat, window: win, marks = [], requiredStri
   };
 
   return (
+    <>
     <div
       ref={scroller}
       className="fb-scroll"
@@ -279,7 +304,7 @@ function Fretboard({ inst, settings, heat, window: win, marks = [], requiredStri
 
       {/* marcas (por cima das áreas clicáveis, sem capturar o ponteiro) */}
       {marks.map((m, k) => (
-        <g key={`k${k}`} className={`fb-mark is-${m.kind}`}>
+        <g key={`k${k}`} className={`fb-mark is-${m.kind}${regOf(m) === null ? '' : ` is-reg-${regOf(m)}`}`}>
           <circle cx={X(cellCenter(m.loc.fret))} cy={stringY(m.loc.string)} r={m.label && m.label.length > 1 ? 16 : 12} />
           {m.label && (
             <text x={X(cellCenter(m.loc.fret))} y={stringY(m.loc.string) + 4} textAnchor="middle">
@@ -290,6 +315,13 @@ function Fretboard({ inst, settings, heat, window: win, marks = [], requiredStri
       ))}
     </svg>
     </div>
+    {byRegister && (
+      <p className="reg-legend">
+        {REGISTER_LABEL.map((l, i) => regs.has(i) && <span key={l}><i className={`reg-dot is-reg-${i}`} />{l}</span>)}
+        {marks.some((m) => m.kind === 'wrong') && <span><i className="reg-dot is-wrong" />errado</span>}
+      </p>
+    )}
+    </>
   );
 }
 

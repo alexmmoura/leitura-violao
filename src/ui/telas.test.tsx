@@ -54,6 +54,22 @@ describe('braço do violão', () => {
     expect(html(<Fretboard inst={g} settings={DEFAULT_SETTINGS} />)).not.toContain('fb-cell');
   });
 
+  it('cores por região: grave, médio e agudo, com legenda; o erro continua vermelho', () => {
+    const marks = [
+      { loc: { string: 6, fret: 10 }, kind: 'valid' as const },
+      { loc: { string: 4, fret: 12 }, kind: 'correct' as const },
+      { loc: { string: 1, fret: 10 }, kind: 'valid' as const },
+      { loc: { string: 1, fret: 1 }, kind: 'wrong' as const },
+    ];
+    const out = html(<Fretboard inst={g} settings={DEFAULT_SETTINGS} byRegister marks={marks} />);
+    expect(out).toContain('is-valid is-reg-0');
+    expect(out).toContain('is-correct is-reg-1');
+    expect(out).toContain('is-valid is-reg-2');
+    expect(out).toContain('fb-mark is-wrong"');
+    for (const l of ['grave', 'médio', 'agudo', 'errado']) expect(out).toContain(l);
+    expect(html(<Fretboard inst={g} settings={DEFAULT_SETTINGS} marks={marks} />)).not.toContain('is-reg');
+  });
+
   it('não voltaram os balões flutuantes', () => {
     const out = html(<Fretboard inst={g} settings={DEFAULT_SETTINGS} marks={[{ loc: { string: 1, fret: 0 }, kind: 'correct', label: 'Mi' }]} />);
     expect(out).not.toContain('fb-tip');
@@ -92,13 +108,13 @@ describe('sessão de leitura de frase', () => {
 });
 
 describe('resultado do exercício', () => {
-  it('mostra certo/errado, a resposta e Próxima; a explicação começa fechada', () => {
+  it('mostra certo/errado, a resposta e Próxima; o resumo fica à vista', () => {
     const out = html(<Result ok={false} answer="3ª maior" onNext={() => {}}><p>detalhe</p></Result>);
     expect(out).toContain('✖ Errado');
     expect(out).toContain('3ª maior');
     expect(out).toContain('Próxima');
-    expect(out).toContain('<details class="more"><summary>Ver explicação');
-    expect(html(<Result ok />)).not.toContain('Ver explicação');
+    expect(out).toContain('<div class="more-body"><p>detalhe</p></div>');
+    expect(out).not.toContain('<details');
   });
 });
 

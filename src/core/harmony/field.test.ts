@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createRng } from '../exercise/rng';
 import { STANDARD_GUITAR } from '../instrument/instrument';
 import { chordSymbol } from '../theory/chords';
-import { FIELD_PATH, fieldChords, fieldKc, fieldLevel, isRootAt, keyName, makeFieldQuestion, parseFieldKc, rootLocations, voicingRoles, type FieldQuestionType } from './field';
+import { FIELD_PATH, fieldChords, fieldKc, fieldLevel, isRootAt, degreeName, keyName, makeFieldQuestion, parseFieldKc, rootLocations, voicingRoles, type FieldQuestionType } from './field';
 
 const step = (id: string) => parseFieldKc(id)!;
 
@@ -19,7 +19,9 @@ describe('campo harmônico', () => {
     const fsm = step('campo:F♯m:3');
     expect(fieldChords(fsm.key, 3).map((c) => chordSymbol(c.chord))).toEqual(['F♯m', 'G♯°', 'A', 'Bm', 'C♯m', 'D', 'E']);
     expect(fieldChords(fsm.key, 3).map((c) => c.label)).toEqual(['Im', 'II°', '♭III', 'IVm', 'Vm', '♭VI', '♭VII']);
-    expect(keyName(fsm.key)).toBe('F♯ menor');
+    expect(keyName(fsm.key)).toBe('F♯m');
+    expect([0, 1, 2, 3, 4, 5, 6].map((d) => degreeName('major', d)).join(' ')).toBe('tônica supertônica mediante subdominante dominante superdominante sensível');
+    expect(degreeName('minor', 6)).toBe('subtônica');
   });
 
   it('caminho: ids únicos e começa em Dó maior com tríades', () => {

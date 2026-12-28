@@ -944,11 +944,6 @@ fieldset { border-radius: 16px; }
 .result > .feedback-title { margin: 0; }
 .result .result-side { justify-self: end; }
 .answer-line { margin: 8px 0 0; text-align: center; }
-.more { margin-top: 6px; text-align: center; }
-.more > summary { display: inline-block; cursor: pointer; list-style: none; color: var(--muted); font-size: 0.85rem; padding: 4px 10px; }
-.more > summary::-webkit-details-marker { display: none; }
-.more-body { margin-top: 4px; }
-.more-body p { margin: 0 0 8px; }
 .more-body ul { display: inline-block; text-align: left; }
 .ear-listen { justify-self: center; margin: 8px auto; }
 @media (max-width: 820px), (orientation: landscape) and (max-height: 520px) {
@@ -992,3 +987,41 @@ button:is(.is-right, .is-wrong):disabled { opacity: 1; }
 }
 /* fim da frase: o resultado vem antes da partitura, sempre à vista */
 .reading > .result { order: -1; }
+
+/* ---- região da nota nas cores do acerto: grave, médio, agudo (o erro é sempre vermelho) ---- */
+:root { --reg-0: #1f6fd0; --reg-1: #1c8a4b; --reg-2: #a87500; }
+:root[data-theme='dark'] { --reg-0: #6fb1ff; --reg-1: #6cc28f; --reg-2: #ffd84d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --reg-0: #6fb1ff; --reg-1: #6cc28f; --reg-2: #ffd84d; } }
+.is-reg-0 { --reg: var(--reg-0); }
+.is-reg-1 { --reg: var(--reg-1); }
+.is-reg-2 { --reg: var(--reg-2); }
+.fb-mark.is-valid[class*='is-reg-'] circle { stroke: var(--reg); }
+.fb-mark.is-valid[class*='is-reg-'] text { fill: var(--reg); }
+.fb-mark.is-correct[class*='is-reg-'] circle { fill: var(--reg); stroke: var(--reg); }
+.fb-mark.is-muted[class*='is-reg-'] circle { stroke: var(--reg); }
+.reg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--reg, transparent); margin-right: 6px; }
+.reg-dot.is-wrong { background: var(--bad); }
+.reg-legend { display: flex; justify-content: center; gap: 16px; margin: 0; min-height: 20px; font-size: 0.8rem; color: var(--muted); }
+.answer-line .reg-dot { width: 12px; height: 12px; }
+@media (orientation: landscape) and (max-height: 520px) { .reg-legend:empty { display: none; } }
+
+/* resumo do resultado: linhas curtas, sem abrir nada */
+.more-body { margin-top: 8px; text-align: center; font-size: 0.95rem; }
+.more-body p { margin: 0 0 6px; }
+.more-body > :last-child { margin-bottom: 0; }
+.more-body .checks-list { justify-items: center; }
+.result .explain { margin: 8px 0 0; gap: 4px; }
+.result .explain-row { display: block; font-size: 0.95rem; }
+.result .explain-row :is(dt, dd) { display: inline; }
+.result .explain-row dt { font-size: inherit; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.result .explain-row dt::after { content: ': '; }
+.result-listen { padding: 4px 10px; }
+
+/* campo harmônico: nome do grau em cada casa; em pé, 4 + 3 para o nome caber */
+.field-name { font-size: 0.7rem; opacity: 0.8; overflow-wrap: normal; }
+.field-row { margin: 8px 0 0; }
+@media (max-width: 820px) and (orientation: portrait) {
+  .field-row { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .field-cell { grid-column: span 3; }
+  .field-cell:nth-child(n + 5) { grid-column: span 4; }
+}

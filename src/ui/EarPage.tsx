@@ -126,7 +126,7 @@ export default function EarPage({ settings, review, onReviewDone, direct }: { se
       const got = sel.map((l) => soundingAt(l, inst));
       const ok = got.every((m, i) => m === dictQ.midis[i]);
       const hits = got.filter((m, i) => m === dictQ.midis[i]).length;
-      record(ok, `ditado:${dictQ.midis.length}`, got.join(' '), `${hits}/${dictQ.midis.length} notas certas. A melodia era: ${dictQ.midis.map(name).join(' – ')} (soantes).`);
+      record(ok, `ditado:${dictQ.midis.length}`, got.join(' '), `${hits}/${dictQ.midis.length} certas · ${dictQ.midis.map(name).join(' – ')}`);
     }
   };
 
@@ -174,7 +174,7 @@ export default function EarPage({ settings, review, onReviewDone, direct }: { se
                   type="button"
                   disabled={!!answer}
                   className={answer ? (d === degreeQ.degree ? 'is-right' : answer.choice === String(d + 1) ? 'is-wrong' : '') : ''}
-                  onClick={() => record(d === degreeQ.degree, `grau:${degreeQ.degree + 1}`, String(d + 1), `Era o grau ${DEGREE_LABEL[degreeQ.degree]} (${name(degreeQ.midi)} na tonalidade de ${name(degreeQ.tonic).replace(/\d+$/, '')} maior).`)}
+                  onClick={() => record(d === degreeQ.degree, `grau:${degreeQ.degree + 1}`, String(d + 1), `Grau ${DEGREE_LABEL[degreeQ.degree]} · ${name(degreeQ.midi).replace(/\d+$/, '')} no tom de ${name(degreeQ.tonic).replace(/\d+$/, '')}`)}
                 >
                   {l}
                 </button>
@@ -198,7 +198,7 @@ export default function EarPage({ settings, review, onReviewDone, direct }: { se
                     type="button"
                     disabled={!!answer}
                     className={answer ? (right ? 'is-right' : answer.choice === code ? 'is-wrong' : '') : ''}
-                    onClick={() => record(right, `ouvido-int:${code}:${intervalQ.mode}`, code, `Era ${intervalName(intervalQ.interval)} (${name(intervalQ.low)} e ${name(intervalQ.high)}).`)}
+                    onClick={() => record(right, `ouvido-int:${code}:${intervalQ.mode}`, code, `${intervalName(intervalQ.interval)} · ${name(intervalQ.low)} e ${name(intervalQ.high)}`)}
                   >
                     {intervalName(iv)}
                   </button>
@@ -218,7 +218,7 @@ export default function EarPage({ settings, review, onReviewDone, direct }: { se
                   type="button"
                   disabled={!!answer}
                   className={answer ? (q === chordQ.quality ? 'is-right' : answer.choice === q ? 'is-wrong' : '') : ''}
-                  onClick={() => record(q === chordQ.quality, `ouvido-acorde:${chordQ.quality}`, q, `Era ${QUALITY_LABEL[chordQ.quality]} (fundamental ${name(chordQ.root)}).`)}
+                  onClick={() => record(q === chordQ.quality, `ouvido-acorde:${chordQ.quality}`, q, `${QUALITY_LABEL[chordQ.quality]} · fundamental ${name(chordQ.root).replace(/\d+$/, '')}`)}
                 >
                   {QUALITY_LABEL[q]}
                 </button>

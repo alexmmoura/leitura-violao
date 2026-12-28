@@ -52,6 +52,13 @@ export const FUNCTION_OF: Readonly<Record<FieldMode, readonly ('T' | 'S' | 'D')[
 };
 export const FUNCTION_LABEL = { T: 'tônica', S: 'subdominante', D: 'dominante' } as const;
 
+export const DEGREE_NAMES = ['Tônica', 'Supertônica', 'Mediante', 'Subdominante', 'Dominante', 'Superdominante', 'Sensível'] as const;
+
+/** Nome do grau. No menor natural o ♭VII fica um tom abaixo da tônica: é subtônica, não sensível. */
+export function degreeName(mode: FieldMode, degree: number): string {
+  return mode === 'minor' && degree === 6 ? 'subtônica' : DEGREE_NAMES[degree]!.toLowerCase();
+}
+
 export interface FieldChord {
   /** 0–6 (I a VII). */
   readonly degree: number;
@@ -68,10 +75,9 @@ export function fieldChords(key: FieldKey, family: FieldFamily): FieldChord[] {
   });
 }
 
-/** Nome do tom em letras, como as cifras ao lado dele: "A♭ maior", "F♯ menor". */
+/** Nome do tom só com a cifra: "A♭" é maior, "F♯m" é menor. */
 export function keyName(key: FieldKey): string {
-  const n = `${key.tonic.letter}${alterSymbol(key.tonic.alter)}`;
-  return `${n} ${key.mode === 'major' ? 'maior' : 'menor'}`;
+  return keyId(key);
 }
 
 /** Id curto do tom: "G", "B♭", "F♯m". */

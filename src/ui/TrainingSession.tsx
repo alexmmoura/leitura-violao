@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useExerciseBack } from './focus';
-import { More } from './Result';
 import { useNextAction } from './nextAction';
 import { explainQuestion, locationLabel, staffPlace } from '../core/exercise/explain';
 import { effectivePitch, evaluateStaffAnswer, type FretQuestion, type StaffAnswer } from '../core/exercise/fretQuestion';
@@ -8,7 +7,7 @@ import { targetOf, type NoteQuestion } from '../core/exercise/noteQuestion';
 import { classifyLocation, ERROR_LABEL, evaluateAllLocations, type ErrorCode } from '../core/exercise/validate';
 import { locationKey, locationsFor, sameLocation, soundingAt, type FretLocation, type Instrument } from '../core/instrument/instrument';
 import { fretWindow, positionLabel, type FretWindow, type PositionSpec } from '../core/instrument/position';
-import { neckCount, placesLabel, registerName } from '../core/instrument/register';
+import { neckCount, placesLabel, registerName, writtenRegister } from '../core/instrument/register';
 import { keyAlterFor, type Fifths } from '../core/theory/keySignature';
 import { diatonicIndex, LETTERS, pitchName, type Alter, type Letter } from '../core/theory/pitch';
 import { db, localDay, type InputMethod, type ModuleId } from '../data/db';
@@ -194,8 +193,8 @@ export default function TrainingSession(props: Props) {
       const ev = evaluateAllLocations(target, answer, inst, question.constraints);
       const explanation = explainQuestion(question, inst, opts);
       if (!ev.correct) {
-        if (ev.extra.length) explanation.splice(1, 0, `Você marcou a mais: ${ev.extra.map(locationLabel).join('; ')}.`);
-        if (ev.missing.length) explanation.splice(1, 0, `Você não marcou: ${ev.missing.map(locationLabel).join('; ')}.`);
+        if (ev.extra.length) explanation.unshift(`Você marcou a mais: ${ev.extra.map(locationLabel).join('; ')}.`);
+        if (ev.missing.length) explanation.unshift(`Você não marcou: ${ev.missing.map(locationLabel).join('; ')}.`);
       }
       record(question, { correct: ev.correct, error: ev.correct ? null : 'OTHER', rtMs, locations: answer, staff: null, explanation }, ev.score, answer);
     } else {
@@ -211,14 +210,13 @@ export default function TrainingSession(props: Props) {
     answered.current = true;
     const rtMs = Math.round(performance.now() - shownAt.current);
     const r = evaluateStaffAnswer(question, a);
-    const loc = question.location;
     const nm = (p: typeof question.written) => `${registerName(p, inst, settings.naming)} (${staffPlace(p)})`;
-    const explanation = [`Pedida: ${locationLabel(loc)} → escreve-se ${nm(question.written)}.`];
+    const explanation: string[] = [];
     if (!r.correct) explanation.push(`Você escreveu: ${nm(r.given)}.`);
-    explanation.push(`No braço: ${neckCount(question.written, inst, settings.naming)}`);
+    explanation.push(`No braço: ${neckCount(question.written, inst)}`);
     if (r.error === 'ENHARMONIC' && question.requireSpelling) explanation.push('Dica: nesta tonalidade a nota tem nome próprio — use a grafia da armadura.');
     else if (r.error === 'ENHARMONIC') explanation.push('Dica: use sustenido ou bemol simples; dobrados e Mi♯/Si♯/Fá♭/Dó♭ não são aceitos aqui.');
-    else if (!r.correct && !question.requireSpelling && question.written.alter !== 0) explanation.push('Dica: grafias enarmônicas simples (ex.: Fá♯/Sol♭) são aceitas quando a tonalidade não define o nome.');
+    else if (!r.correct && !question.requireSpelling && question.written.alter !== 0) explanation.push('Dica: aqui valem as duas grafias (ex.: Fá♯/Sol♭).');
     record(question, { correct: r.correct, error: r.error ?? null, rtMs, locations: [], staff: a, explanation }, r.correct ? 1 : 0, { written: pitchName(r.given, { naming: 'english' }) });
   };
 
@@ -240,9 +238,9 @@ export default function TrainingSession(props: Props) {
     // a corda não é observável: só há local inequívoco se a região tiver um único lugar para a nota
     const locs = c.correct && question.valid.length === 1 ? [question.valid[0]!] : [];
     const explanation = explainQuestion(question, inst, opts);
-    explanation.splice(1, 0, `Você tocou: ${heardName}.`);
-    if (c.correct && question.valid.length > 1) explanation.push('Dica: o microfone não distingue a corda — qualquer um dos locais válidos produz este som.');
-    if (c.correct && question.answerMode === 'string') explanation.push('Dica: a corda pedida não pôde ser verificada pelo microfone — confira você mesmo.');
+    if (!c.correct) explanation.unshift(`Você tocou: ${heardName}.`);
+    if (c.correct && question.valid.length > 1) explanation.push('Dica: o microfone não distingue a corda.');
+    if (c.correct && question.answerMode === 'string') explanation.push('Dica: confira a corda você mesmo.');
     record(question, { correct: c.correct, error: c.error ?? null, rtMs, locations: locs, staff: null, explanation }, c.correct ? 1 : 0, locs);
   };
   useMicNotes(submitPitch, micOn && micUsable && !view);
@@ -485,6 +483,7 @@ export default function TrainingSession(props: Props) {
                 <div className="staff-next">
                   {question && (
                     <span className="note-place">
+                      <i className={`reg-dot is-reg-${writtenRegister(question.written, inst)}`} />
                       <strong>{registerName(question.written, inst, settings.naming)}</strong> · {placesLabel(question.written, inst)}
                     </span>
                   )}
@@ -528,6 +527,7 @@ export default function TrainingSession(props: Props) {
             inst={inst}
             settings={settings}
             window={win}
+            byRegister
             marks={marks}
             requiredString={question?.kind === 'staff>fretboard' ? question.constraints.requiredString : undefined}
             pendingString={keyString}
@@ -586,24 +586,22 @@ export default function TrainingSession(props: Props) {
                 </div>
                 {question && (
                   <p className="answer-line">
-                    <strong>{registerName(question.written, inst, settings.naming)}</strong> · {placesLabel(question.written, inst)}
+                    <i className={`reg-dot is-reg-${writtenRegister(question.written, inst)}`} />
+                    <strong>{registerName(question.written, inst, settings.naming)}</strong> · {staffPlace(question.written)}
                   </p>
                 )}
-                <More>
-                {view.error && view.error !== 'OUT_OF_CONSTRAINTS' && view.error !== 'OTHER' && <p className="err-code">{ERROR_LABEL[view.error]}</p>}
                 <dl className="explain">
                   {view.explanation.map((l, i) => {
                     // "Rótulo: texto" → rótulo em destaque, para ficar claro a que cada linha se refere
                     const m = /^([^:.]{2,24}): (.*)$/s.exec(l);
                     return (
-                      <div key={i} className={m ? `explain-row is-${m[1] === 'Pedida' ? 'asked' : m[1]!.startsWith('Você') ? 'yours' : 'note'}` : 'explain-row'}>
+                      <div key={i} className={m ? `explain-row is-${m[1]!.startsWith('Você') ? 'yours' : 'note'}` : 'explain-row'}>
                         {m && <dt>{m[1]}</dt>}
                         <dd>{m ? m[2] : l}</dd>
                       </div>
                     );
                   })}
                 </dl>
-                </More>
               </>
             )}
           </div>

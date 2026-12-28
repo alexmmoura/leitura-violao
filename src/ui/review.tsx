@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { DEGREE_LABEL } from '../core/harmony/ear';
 import { parseFieldKc, stepLabel } from '../core/harmony/field';
 import { VOICING_LABEL, type VoicingType } from '../core/harmony/voicing';
@@ -37,16 +37,18 @@ export function useReviewQueue(review: string[] | undefined) {
 }
 
 export function ReviewBanner({ q, naming, onExit }: { q: ReturnType<typeof useReviewQueue>; naming: Naming; onExit?: () => void }) {
-  if (!q.total) return null;
+  // acabou a fila: segue sozinho (próxima etapa da sessão ou Meu treinamento)
+  const left = useRef(false);
+  useEffect(() => {
+    if (!q.finished || left.current || !onExit) return;
+    left.current = true;
+    onExit();
+  });
+  if (!q.total || (q.finished && onExit)) return null;
   if (q.finished)
     return (
       <div className="review-banner is-done" role="status">
         ✓ Revisões deste módulo concluídas ({q.total}). Agora é prática livre.
-        {onExit && (
-          <button type="button" className="btn-ghost" onClick={onExit}>
-            Voltar a Meu treinamento
-          </button>
-        )}
       </div>
     );
   return (

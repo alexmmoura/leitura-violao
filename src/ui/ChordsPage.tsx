@@ -197,7 +197,7 @@ function useVoicingSelection() {
 function Checks({ ev }: { ev: VoicingEvaluation }) {
   return (
     <ul className="checks-list">
-      {ev.checks.map((c) => (
+      {ev.checks.filter((c) => !c.ok).map((c) => (
         <li key={c.label} className={c.ok ? 'ok' : 'bad'}>
           {c.ok ? '✓' : '✗'} {c.label}
           {!c.ok && c.detail ? ` — ${c.detail}` : ''}
@@ -209,7 +209,7 @@ function Checks({ ev }: { ev: VoicingEvaluation }) {
 
 function analysisLine(ev: VoicingEvaluation): string {
   const a = ev.analysis;
-  return `Você fez: ${a.type ? VOICING_LABEL[a.type] : '—'}${a.inversion !== null ? `, ${INVERSION_LABEL[a.inversion]}` : ''}, cordas ${a.strings.join('-') || '—'}, abertura de ${a.span} casa(s)${a.skipsStrings ? ', com corda pulada' : ''}.`;
+  return `${a.type ? VOICING_LABEL[a.type] : '—'}${a.inversion !== null ? `, ${INVERSION_LABEL[a.inversion]}` : ''} · cordas ${a.strings.join('-') || '—'}`;
 }
 
 // ---------------------------------------------------------------- construir
@@ -331,9 +331,9 @@ function Build({ inst, settings, force, onNext }: { inst: Inst; settings: Settin
 
       {ev && (
         <Result ok={ev.correct} onNext={next}>
-          <Checks ev={ev} />
+          {!ev.correct && <Checks ev={ev} />}
           {sel.locs.length > 0 && <p className="small">{analysisLine(ev)}</p>}
-          {!ev.correct && <p className="small">Um exemplo válido aparece em verde no braço (há outros).</p>}
+          {!ev.correct && <p className="small">Em verde: um exemplo</p>}
         </Result>
       )}
     </div>
@@ -360,6 +360,9 @@ function makeIdQ(family: Family, inst: Inst, rng: Rng, forceQuality?: ChordQuali
     const chord: Chord = { root: rng.pick(ROOTS), quality: forceQuality ?? rng.pick(qualities) };
     const set = rng.pick(family === 'triads' ? STRING_SETS.close : [...STRING_SETS.drop2, ...STRING_SETS.drop3]);
     const vs = enumerateVoicings(chord, set, inst, { maxFret: 12 }).filter((v) => {
+      // corda solta só com casas baixas: solta + casa 10 não é um desenho que se use (nem cabe no celular)
+      const frets = v.map((l) => l.fret);
+      if (Math.min(...frets) === 0 && Math.max(...frets) > 5) return false;
       const t = classifyVoicing(soundingMidis(v, inst));
       return family === 'triads' ? t === 'close' : t === 'drop2' || t === 'drop3';
     });
@@ -436,9 +439,8 @@ function Identify({ inst, settings, force, onNext }: { inst: Inst; settings: Set
       {done !== null && (
         <Result ok={done} onNext={next} answer={<><strong>{chordSymbol(q.chord, settings.naming)}</strong> · {INVERSION_LABEL[q.inversion]!.split(' (')[0]}</>}>
           <p>
-            {analysisLine(ev).replace('Você fez', 'Distribuição')}
+            {analysisLine(ev)}
           </p>
-          <p className="small muted">No braço: F = fundamental, 3/5/7 = funções.</p>
         </Result>
       )}
     </div>
@@ -599,8 +601,8 @@ function Leading({ inst, settings, onNext }: { inst: Inst; settings: Settings; o
           {!result.ev.correct && <Checks ev={result.ev} />}
           {result.ev.correct && result.best && (
             <p>
-              Suas vozes se moveram {result.cost} semitons no total; o mínimo possível é {result.best.cost}.
-              {result.cost > result.best.cost && ' A solução de menor movimento está em verde.'} Notas comuns ficam paradas; as outras andam por grau.
+              {result.cost} semitons de movimento · mínimo {result.best.cost}
+              {result.cost > result.best.cost && ' · em verde, o menor'}
             </p>
           )}
         </Result>

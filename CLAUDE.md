@@ -47,7 +47,10 @@ vivo. Só existe no desenvolvimento; não vai para o site.
   texto novo na tela do exercício**: apoio (título, opções, dica, contador, microfone) leva a
   classe `extra` e só abre com o botão ⓘ (`src/ui/focus.ts`, classes `is-exercise`/`is-focus`).
 - Resultado sempre com `src/ui/Result.tsx`: ✔ Certo / ✖ Errado, resposta em uma linha,
-  "Próxima"; detalhes em "Ver explicação", fechado.
+  "Próxima" e um resumo sempre à vista: linhas curtas, **sem repetir** o que a pauta ou o
+  braço já mostram e sem dizer "maior" (a cifra sem "m" já diz).
+- Cores do acerto no braço (`byRegister` em `Fretboard.tsx`): azul grave, verde médio, amarelo
+  agudo; vermelho é sempre erro.
 - Módulo avulso abre na escolha das opções + "Começar" (`useStart`).
 
 ## Como o usuário quer as telas no celular (decidido junto, nov/2026)

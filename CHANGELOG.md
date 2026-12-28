@@ -19,6 +19,14 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.23.0 — 28/12/2026
+
+- **Cores no braço por região:** depois de responder, os acertos aparecem em azul (grave), verde (médio) ou amarelo (agudo), e o erro em vermelho, com uma legenda curta embaixo do braço. As regiões agora são três: o "agudíssimo" entrou no agudo.
+- **Resumo sempre à vista:** saiu o "Ver explicação". O resultado já mostra o essencial em poucas linhas, sem repetir o que está na pauta ou no braço.
+- **Campo harmônico:** cada grau mostra o nome (tônica, supertônica, mediante, subdominante, dominante, superdominante e sensível; no tom menor, o ♭VII é subtônica). O tom aparece só com a cifra: "C" é maior, "Cm" é menor.
+- Conserto: ao terminar as revisões, a Sessão de hoje segue sozinha para a próxima etapa (antes caía em "prática livre").
+- Conserto: no celular em pé, o braço desliza até a nota marcada quando ela está fora da tela (Intervalos e Identificar acordes). Identificar não sorteia mais acordes que misturam corda solta com casas altas.
+
 ## 1.22.0 — 28/12/2026
 
 - **Exercícios em tela limpa.** Durante qualquer exercício ficam só o exercício, voltar, som, avançar e o resultado. Títulos, etapas, opções, contadores, dicas de teclado e microfone abrem no botão **ⓘ**, ao lado do som.

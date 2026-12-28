@@ -1,18 +1,9 @@
 import type { ReactNode } from 'react';
-import { useFocus } from './focus';
 
-/** Explicação guardada: abre só ao tocar (ou com o ⓘ ligado). */
-export function More({ children, label = 'Ver explicação' }: { children: ReactNode; label?: string }) {
-  const { info } = useFocus();
-  return (
-    <details className="more" open={info}>
-      <summary>{label}</summary>
-      <div className="more-body">{children}</div>
-    </details>
-  );
-}
-
-/** Resultado de qualquer exercício: certo ou errado, a resposta em uma linha e "Próxima". */
+/**
+ * Resultado de qualquer exercício: certo ou errado, a resposta em uma linha e "Próxima".
+ * `children` = o resumo, sempre à vista: só o que a tela ainda não mostra, em poucas palavras.
+ */
 export default function Result({ ok, title, answer, onNext, nextLabel = 'Próxima', actions, children }: {
   ok: boolean;
   /** No lugar de "Certo"/"Errado" (ex.: "83% certas"). */
@@ -38,7 +29,7 @@ export default function Result({ ok, title, answer, onNext, nextLabel = 'Próxim
         <span className="result-side">{actions}</span>
       </div>
       {answer && <p className="answer-line">{answer}</p>}
-      {children && <More>{children}</More>}
+      {children && <div className="more-body">{children}</div>}
     </div>
   );
 }

@@ -3,13 +3,13 @@ import { highestSounding, locationsFor, lowestSounding, type Instrument } from '
 
 /**
  * Região sonora de cada nota no violão: a mais grave de cada nome é "grave", a seguinte
- * "médio", depois "agudo" e "agudíssimo" (o Fá da 6ª corda, casa 1, é o Fá grave).
+ * "médio" e daí para cima "agudo" (o Fá da 6ª corda, casa 1, é o Fá grave).
  */
-export const REGISTER_LABEL = ['grave', 'médio', 'agudo', 'agudíssimo'] as const;
-const PLURAL = ['graves', 'médios', 'agudos', 'agudíssimos'] as const;
+export const REGISTER_LABEL = ['grave', 'médio', 'agudo'] as const;
+const PLURAL = ['graves', 'médios', 'agudos'] as const;
 const TOP = REGISTER_LABEL.length - 1;
 
-/** 0 = grave … 3 = agudíssimo; null se a nota fica abaixo da corda mais grave. */
+/** 0 = grave, 1 = médio, 2 = agudo; null se a nota fica abaixo da corda mais grave. */
 export function registerIndex(sounding: number, inst: Instrument): number | null {
   const low = lowestSounding(inst);
   if (sounding < low) return null;
@@ -18,6 +18,9 @@ export function registerIndex(sounding: number, inst: Instrument): number | null
 }
 
 const soundingOf = (written: SpelledPitch, inst: Instrument) => writtenToSounding(writtenMidiOf(written), inst.transposition);
+
+/** Região (0 a 2) da nota escrita. */
+export const writtenRegister = (written: SpelledPitch, inst: Instrument): number | null => registerIndex(soundingOf(written, inst), inst);
 
 /** Nome da nota escrita com a região: "Fá grave", "Dó♯ médio". */
 export function registerName(written: SpelledPitch, inst: Instrument, naming: Naming): string {
@@ -32,13 +35,13 @@ export function placesLabel(written: SpelledPitch, inst: Instrument): string {
   return `${n} ${n === 1 ? 'lugar' : 'lugares'}`;
 }
 
-/** "Fá aparece 10 vezes: 1 grave, 4 médios, 4 agudos, 1 agudíssimo." */
-export function neckCount(written: SpelledPitch, inst: Instrument, naming: Naming): string {
+/** Quantas vezes a nota aparece no braço: "10 vezes: 1 grave, 4 médios, 5 agudos." */
+export function neckCount(written: SpelledPitch, inst: Instrument): string {
   const counts = REGISTER_LABEL.map(() => 0);
   const s = soundingOf(written, inst);
   for (let m = lowestSounding(inst) + pitchClass(s - lowestSounding(inst)); m <= highestSounding(inst); m += 12)
     counts[registerIndex(m, inst)!]! += locationsFor(asSounding(m), inst).length;
   const total = counts.reduce((a, b) => a + b, 0);
   const parts = counts.flatMap((c, i) => (c ? [`${c} ${c === 1 ? REGISTER_LABEL[i] : PLURAL[i]}`] : []));
-  return `${pitchName(written, { naming, withOctave: false })} aparece ${total} ${total === 1 ? 'vez' : 'vezes'}: ${parts.join(', ')}.`;
+  return `${total} ${total === 1 ? 'vez' : 'vezes'}: ${parts.join(', ')}.`;
 }

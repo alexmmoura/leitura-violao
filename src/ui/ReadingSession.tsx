@@ -526,6 +526,7 @@ export default function ReadingSession({ melody, mode, bpm, inst, settings, modu
         settings={settings}
         window={regionWindow}
         marks={fbMarks}
+        byRegister={phase === 'run'}
         onCellClick={mode === 'static' ? (loc) => onStaticClick(loc) : mode === 'continuous' ? onTimedClick : undefined}
         disabled={phase !== 'run' || mode === 'guitar'}
       />
@@ -566,7 +567,7 @@ export default function ReadingSession({ melody, mode, bpm, inst, settings, modu
       {outcome && (
         <OutcomeView o={outcome} notes={notes.length} statuses={statuses} onContinue={onDone ? () => onDone(outcome) : undefined} continueLabel={continueLabel}>
           {mode === 'static' && statuses.some((s) => s.status !== 'ok') && (
-        <p className="small">
+        <p className="small extra">
           Erros:{' '}
           {statuses
             .map((s, i) => ({ s, i }))
@@ -631,7 +632,7 @@ function OutcomeView({ o, notes, statuses, onContinue, continueLabel, children }
     >
       {s.continuity !== null && <p>Continuidade {Math.round(s.continuity * 100)}%{s.selfAssessed ? ' (autoavaliação)' : ''}</p>}
       {s.mode === 'static' && (
-        <p>
+        <p className="extra">
           Tempo mediano por nota {secs(median(statuses.map((x) => x.ms)))}
         </p>
       )}
@@ -642,7 +643,7 @@ function OutcomeView({ o, notes, statuses, onContinue, continueLabel, children }
           {o.evaluation.extras > 0 && ` · ${o.evaluation.extras} clique(s) a mais`}
         </p>
       )}
-      <p className="muted small">Os números são a digitação sugerida — só uma referência.</p>
+      <p className="muted small">Números = dedos sugeridos</p>
       {children}
     </Result>
   );

@@ -11,6 +11,7 @@ import {
   FUNCTION_LABEL,
   FUNCTION_OF,
   isRootAt,
+  degreeName,
   keyName,
   makeFieldQuestion,
   parseFieldKc,
@@ -28,6 +29,7 @@ import { chordSymbol, chordTones, type Chord } from '../core/theory/chords';
 import { alterSymbol, letterName, type Naming, type SpelledPitch } from '../core/theory/pitch';
 import { db, localDay } from '../data/db';
 import type { Settings } from '../data/settings';
+import { preferredSpelling } from '../core/theory/spelling';
 import Result from './Result';
 import Fretboard, { type Mark } from './Fretboard';
 
@@ -92,6 +94,7 @@ function FieldRow({ q, naming, show }: { q: FieldQuestion; naming: Naming; show:
         <span key={f.degree} className={`field-cell${show && f === q.target ? ' is-target' : ''}`}>
           <span className="field-degree">{f.label}</span>
           <strong>{sym(f.chord, naming)}</strong>
+          {show && <span className="field-name">{degreeName(q.step.key.mode, f.degree)}</span>}
           <span className="field-fn">{FN_SHORT[FUNCTION_OF[q.step.key.mode][f.degree]!]}</span>
         </span>
       ))}
@@ -191,15 +194,16 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
   const roman = DEGREE_ROMAN[step.key.mode][q.target.degree]!;
   const score = stepScore(attempts, step);
   const target = q.target.chord;
+  const fnLabel = FUNCTION_LABEL[FUNCTION_OF[step.key.mode][q.target.degree]!];
 
   let prompt: React.ReactNode;
   if (q.type === 'degree>chord')
-    prompt = <>Em <strong>{key}</strong>, qual acorde é o grau <strong>{roman}</strong>?</>;
+    prompt = <>Tom de <strong>{key}</strong>: qual acorde é o grau <strong>{roman}</strong>?</>;
   else if (q.type === 'chord>degree')
-    prompt = <>Em <strong>{key}</strong>, o acorde <strong>{sym(target)}</strong> é qual grau?</>;
+    prompt = <>Tom de <strong>{key}</strong>: o acorde <strong>{sym(target)}</strong> é qual grau?</>;
   else if (q.type === 'tab>chord')
     prompt = <>Esta tablatura é um acorde do campo de <strong>{key}</strong>. Qual?</>;
-  else prompt = <>Em <strong>{key}</strong>, toque no braço a <strong>fundamental</strong> do grau <strong>{roman}</strong>.</>;
+  else prompt = <>Tom de <strong>{key}</strong>: toque a <strong>fundamental</strong> do grau <strong>{roman}</strong>.</>;
 
   const marks: Mark[] =
     q.type === 'find-root' && answered
@@ -207,7 +211,7 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
           ...rootLocations(target, inst, Math.min(12, inst.frets))
             .filter((l) => !(clicked && l.string === clicked.string && l.fret === clicked.fret))
             .map((loc) => ({ loc, kind: 'valid' as const, label: noteLabel(target.root, naming) })),
-          ...(clicked ? [{ loc: clicked, kind: right ? ('correct' as const) : ('wrong' as const) }] : []),
+          ...(clicked ? [{ loc: clicked, kind: right ? ('correct' as const) : ('wrong' as const), label: right ? noteLabel(target.root, naming) : noteLabel(preferredSpelling(soundingAt(clicked, inst)), naming) }] : []),
         ]
       : [];
 
@@ -236,7 +240,7 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
       )}
 
       {q.type === 'find-root' && (
-        <Fretboard inst={inst} settings={settings} window={null} marks={marks} onCellClick={answered ? undefined : (loc) => answer(null, loc)} disabled={answered} />
+        <Fretboard inst={inst} settings={settings} window={null} byRegister marks={marks} onCellClick={answered ? undefined : (loc) => answer(null, loc)} disabled={answered} />
       )}
 
       {(q.type === 'degree>chord' || q.type === 'tab>chord') && (
@@ -283,34 +287,25 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
       {answered && (
         <Result
           ok={right}
-          answer={<><strong>{q.target.label}</strong> = <strong>{sym(target)}</strong></>}
+          answer={
+            <>
+              <strong>{q.target.label}</strong> = <strong>{sym(target)}</strong> · {degreeName(step.key.mode, q.target.degree)}
+              {degreeName(step.key.mode, q.target.degree) !== fnLabel && ` (função de ${fnLabel})`}
+            </>
+          }
+          actions={<button type="button" className="btn-ghost result-listen" aria-label="Ouvir o acorde" title="Ouvir o acorde" onClick={play}>🔊</button>}
           onNext={goNext}
           nextLabel={onNext ? 'Próxima revisão' : last ? 'Concluir' : 'Próxima'}
         >
-          <p className="field-explain">
-            Em {key}, o grau <strong>{q.target.label}</strong> é <strong>{sym(target)}</strong> — função de{' '}
-            {FUNCTION_LABEL[FUNCTION_OF[step.key.mode][q.target.degree]!]}.
-            {q.type === 'find-root' && <> A fundamental é <strong>{noteLabel(target.root, naming)}</strong>; no braço estão marcadas as casas dela até a 12ª.</>}
+          <p className="small field-tones">
+            {q.type === 'tab>chord'
+              ? voicingRoles(q.voicing, target, inst)
+                  .sort((a, b) => b.loc.string - a.loc.string)
+                  .map(({ loc, role, pitch }) => `${loc.string}ª: ${pitch ? noteLabel(pitch, naming) : '?'} (${role === '1' ? 'F' : role})`)
+                  .join(' · ')
+              : chordTones(target).map((t) => `${noteLabel(t.pitch, naming)} (${t.role === '1' ? 'F' : t.role})`).join(' · ')}
           </p>
-          {q.type !== 'tab>chord' && (
-            <p className="small field-tones">
-              Notas do acorde: {chordTones(target).map((t) => `${noteLabel(t.pitch, naming)} (${t.role === '1' ? 'F' : t.role})`).join(' · ')}
-            </p>
-          )}
-          {q.type === 'tab>chord' && (
-            <ul className="field-notes small">
-              {voicingRoles(q.voicing, target, inst)
-                .sort((a, b) => b.loc.string - a.loc.string)
-                .map(({ loc, role, pitch }) => (
-                  <li key={loc.string}>
-                    {loc.string}ª corda, {loc.fret === 0 ? 'solta' : `casa ${loc.fret}`} → {pitch ? noteLabel(pitch, naming) : '?'}{' '}
-                    <span className="muted">({role === '1' ? 'fundamental' : role === '×' ? 'fora do acorde' : `${role}ª`})</span>
-                  </li>
-                ))}
-            </ul>
-          )}
           <FieldRow q={q} naming={naming} show />
-          <button type="button" className="btn-ghost small" onClick={play}>🔊 Ouvir o acorde</button>
         </Result>
       )}
 

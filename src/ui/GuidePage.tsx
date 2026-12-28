@@ -454,7 +454,7 @@ export default function GuidePage({ go, settings }: { go: (p: GuideTarget) => vo
         <h3>A tela do exercício</h3>
         <p>
           Durante o exercício aparecem só ele, <strong>‹ Voltar</strong>, o som, <strong>›</strong> (avançar) e o resultado. Toque em <strong>ⓘ</strong>, no alto, para abrir as
-          opções, as dicas, o microfone e o andamento da sessão; toque de novo para esconder. Depois de responder, <strong>Ver explicação</strong> mostra os detalhes.
+          opções, as dicas, o microfone e o andamento da sessão; toque de novo para esconder. No braço, a cor do acerto diz a região da nota: azul é grave, verde é médio e amarelo é agudo; vermelho é erro.
         </p>
         <h3>Atalhos de teclado</h3>
         <table>
@@ -501,7 +501,7 @@ export default function GuidePage({ go, settings }: { go: (p: GuideTarget) => vo
         </table>
         <p>
           Depois de cada resposta o app explica o erro (ex.: “erro de oitava”, “casa vizinha”), mostra os lugares certos e diz a região da nota: <strong>grave</strong>,{' '}
-          <strong>médio</strong>, <strong>agudo</strong> ou <strong>agudíssimo</strong> (ex.: “Sol médio”). Com violão: <strong>🎤 Responder tocando no
+          <strong>médio</strong> ou <strong>agudo</strong> (ex.: “Sol médio”). Com violão: <strong>🎤 Responder tocando no
           violão</strong> — toque a nota e o app confere.
         </p>
       </Sec>

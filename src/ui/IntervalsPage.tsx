@@ -79,15 +79,6 @@ function nearbyLocations(s: number, from: FretLocation, inst: ReturnType<typeof 
   return locationsFor(asSounding(s), inst).filter((l) => Math.abs(l.string - from.string) <= 2 && Math.abs(l.fret - from.fret) <= 5);
 }
 
-function shapeHint(from: FretLocation, to: FretLocation): string {
-  const ds = from.string - to.string; // positivo = corda mais aguda
-  const df = to.fret - from.fret;
-  const strings = ds === 0 ? 'mesma corda' : `${Math.abs(ds)} corda${Math.abs(ds) > 1 ? 's' : ''} ${ds > 0 ? 'acima (mais aguda)' : 'abaixo (mais grave)'}`;
-  const frets = df === 0 ? 'mesma casa' : `${Math.abs(df)} casa${Math.abs(df) > 1 ? 's' : ''} ${df > 0 ? 'à frente' : 'atrás'}`;
-  const crossesGB = (from.string >= 3 && to.string <= 2) || (from.string <= 2 && to.string >= 3);
-  return `Desenho: ${strings}, ${frets}.${crossesGB && ds !== 0 ? ' Atravessa o par Sol–Si (3ª maior em vez de 4ª justa): o desenho se desloca 1 casa.' : ''}`;
-}
-
 function logInterval(kcId: string, correct: boolean, rtMs: number, choice: string) {
   const now = Date.now();
   db.attempts
@@ -164,7 +155,7 @@ export default function IntervalsPage({ settings, review, onReviewDone, direct }
     const m = intervalBetween(q.a, q.b);
     record(
       correct,
-      `${pitchName(q.a, opts)} → ${pitchName(q.b, opts)}: ${intervalName(q.iv)} ${q.dir === 'asc' ? 'ascendente' : 'descendente'} (${m.semitones} ${m.semitones === 1 ? 'semitom' : 'semitons'}). Contam-se as letras (${q.iv.number} notas) para o número; os semitons dão a qualidade.`,
+      `${pitchName(q.a, opts)} → ${pitchName(q.b, opts)} · ${m.semitones} ${m.semitones === 1 ? 'semitom' : 'semitons'}`,
       intervalCode(chosen),
     );
   };
@@ -177,7 +168,7 @@ export default function IntervalsPage({ settings, review, onReviewDone, direct }
     const best = nearbyLocations(target, q.start, inst).sort((x, y) => Math.abs(x.fret - q.start.fret) + Math.abs(x.string - q.start.string) - (Math.abs(y.fret - q.start.fret) + Math.abs(y.string - q.start.string)))[0];
     record(
       correct,
-      `${intervalName(q.iv)} ${q.dir === 'asc' ? 'acima' : 'abaixo'} de ${pitchName(q.a, opts)} = ${pitchName(q.b, opts)} (${intervalSemitones(q.iv)} ${intervalSemitones(q.iv) === 1 ? 'semitom' : 'semitons'}).${best ? ` Mais perto: ${locationLabel(best)}. ${shapeHint(q.start, best)}` : ''}`,
+      `${pitchName(q.a, opts)} → ${pitchName(q.b, opts)} · ${intervalSemitones(q.iv)} ${intervalSemitones(q.iv) === 1 ? 'semitom' : 'semitons'}${best && !correct ? ` · mais perto: ${locationLabel(best)}` : ''}`,
       `${loc.string}:${loc.fret}`,
       loc,
     );
@@ -261,7 +252,7 @@ export default function IntervalsPage({ settings, review, onReviewDone, direct }
           </div>
         )}
 
-        {mode === 'locate' && <Fretboard inst={inst} settings={settings} window={null} marks={marks} onCellClick={(l) => onLocate(l)} disabled={!!answer} />}
+        {mode === 'locate' && <Fretboard inst={inst} settings={settings} window={null} byRegister={!!answer} marks={marks} onCellClick={(l) => onLocate(l)} disabled={!!answer} />}
 
         {answer && (
           <Result ok={answer.correct} answer={<strong>{intervalName(q.iv)}</strong>} onNext={next}>

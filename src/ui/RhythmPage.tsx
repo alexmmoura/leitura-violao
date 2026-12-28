@@ -15,7 +15,6 @@ import {
   generateRecognition,
   isCompound,
   LEVEL_LABEL,
-  measureSize,
   measureUnits,
   meterLabel,
   METERS,
@@ -342,15 +341,19 @@ export function Execution({
           nextLabel={onNext ? 'Próximo' : 'Novo ritmo'}
         >
           <p>
-            {result.hits.length}/{expected.length} ataques no tempo · desvio mediano {result.medianAbsDevMs === null ? '–' : `${Math.round(result.medianAbsDevMs)} ms`} · {result.misses.length} omitido(s) ·{' '}
-            {result.extras.length} a mais
-            {result.hits.length > 0 && ` · tendência: ${(() => {
-              const m = median(result.hits.map((h) => h.devMs))!;
-              return Math.abs(m) < 15 ? 'no tempo' : m > 0 ? `atrasado ${Math.round(m)} ms` : `adiantado ${Math.round(-m)} ms`;
-            })()}`}
+            {[
+              result.misses.length > 0 && `${result.misses.length} ${result.misses.length === 1 ? 'omitida' : 'omitidas'}`,
+              result.extras.length > 0 && `${result.extras.length} a mais`,
+              result.hits.length > 0 && (() => {
+                const m = median(result.hits.map((h) => h.devMs))!;
+                return Math.abs(m) < 15 ? 'sem atraso' : m > 0 ? `atrasado ${Math.round(m)} ms` : `adiantado ${Math.round(-m)} ms`;
+              })(),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
           <Timeline expected={expected} result={result} totalMs={totalMs} tol={tol} />
-          <p className="muted small">
+          <p className="muted small extra">
             Tolerância ±{tol} ms{history.length > 1 && ` · nesta série: ${history.map((s) => `${Math.round(s * 100)}%`).join(' · ')}`}
           </p>
         </Result>
@@ -527,7 +530,7 @@ function Recognition({ level, meter, force, onNext }: { level: number; meter: Me
           onNext={next}
         >
           {q.kind === 'complete' && isCompound(meter) && (
-            <p>Em {meterLabel(meter)} são {beatsPer(meter)} tempos de semínima pontuada (= {measureSize(meter) / 2} colcheias).</p>
+            <p>{meterLabel(meter)} = {beatsPer(meter)} semínimas pontuadas</p>
           )}
         </Result>
       )}

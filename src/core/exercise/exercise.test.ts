@@ -133,11 +133,11 @@ describe('gerador (§7.1, CA-EXE)', () => {
     expect(nat.shownAccidental).toBe(0); // bequadro desenhado
   });
 
-  it('CA-EXE-3: a explicação lista as localizações válidas', () => {
+  it('CA-EXE-3: a explicação diz como achar o lugar certo (os lugares aparecem no braço)', () => {
     const q = buildQuestion({ letter: 'A', alter: 0, octave: 4 }, { ...baseCfg, position: fixedPosition(5) }, g, 1);
     const r = classifyLocation(targetOf(q), loc(3, 2), g, q.constraints);
     const text = explainQuestion(q, g, { naming: 'latin' }, loc(3, 2), r.error).join(' ');
-    expect(text).toContain('corda 4, casa 7');
-    expect(text).toContain('fora da região');
+    expect(text).toContain('corda 4 solta (Ré) + 7 casas');
+    expect(text).toContain('fora da V posição');
   });
 });
