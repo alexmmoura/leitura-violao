@@ -37,6 +37,7 @@ import IntervalsPage from './IntervalsPage';
 import MyTrainingPage from './MyTrainingPage';
 import { QuizRun } from './QuizPage';
 import { QUIZ_KINDS } from '../core/quiz/quiz';
+import { useExercise, useExerciseBack } from './focus';
 import SoundToggle from './SoundToggle';
 import ReadingPage from './ReadingPage';
 import { usePieces } from './usePieces';
@@ -370,6 +371,12 @@ export default function TodayPage({ settings, onExit }: { settings: Settings; on
         <button type="button" className="btn-ghost" onClick={() => finish(current.id)}>Pular etapa</button>
         <button type="button" className="btn-ghost" onClick={onExit}>Parar por hoje</button>
       </div>
+      <TodayFocus onExit={onExit} />
+      <div className="today-segs" aria-hidden>
+        {plan.map((a) => (
+          <span key={a.id} className={state.done.includes(a.id) ? 'is-done' : a === current ? 'is-current' : ''} />
+        ))}
+      </div>
       <ol className="today-steps" aria-label="Etapas">
         {plan.map((a) => (
           <li key={a.id} className={state.done.includes(a.id) ? 'is-done' : a === current ? 'is-current' : ''}>{ACTIVITY_LABEL[a.id]}</li>
@@ -392,6 +399,13 @@ export default function TodayPage({ settings, onExit }: { settings: Settings; on
   );
 }
 
+/** Entre uma etapa e outra a tela continua limpa; "‹ Voltar" sai da sessão. */
+function TodayFocus({ onExit }: { onExit: () => void }) {
+  useExercise();
+  useExerciseBack(onExit, 1);
+  return null;
+}
+
 /** Prática livre na tela do módulo, pelo tempo da etapa; termina em "Concluir etapa". */
 function FreeRun({ id, settings, minutes, onDone }: { id: ActivityId; settings: Settings; minutes: number; onDone: () => void }) {
   const [start] = useState(() => Date.now());
@@ -404,12 +418,12 @@ function FreeRun({ id, settings, minutes, onDone }: { id: ActivityId; settings: 
   return (
     <>
       <div className="free-run-bar">
-        <span className="muted small">{left > 0 ? `Pratique à vontade · faltam ~${left} min` : 'Tempo da etapa cumprido'}</span>
+        <span className="muted small extra">{left > 0 ? `Pratique à vontade · faltam ~${left} min` : 'Tempo da etapa cumprido'}</span>
         <button type="button" className={left > 0 ? '' : 'btn-primary'} onClick={onDone}>Concluir etapa ✓</button>
       </div>
-      {id === 'intervals' && <IntervalsPage settings={settings} />}
-      {id === 'chords' && <ChordsPage settings={settings} />}
-      {id === 'ear' && <EarPage settings={settings} />}
+      {id === 'intervals' && <IntervalsPage settings={settings} direct />}
+      {id === 'chords' && <ChordsPage settings={settings} direct />}
+      {id === 'ear' && <EarPage settings={settings} direct />}
     </>
   );
 }
@@ -487,7 +501,7 @@ function ReadingRun({
   const moved = level !== firstLevel;
   return (
     <>
-      <p className="muted small">
+      <p className="muted small extra">
         Frase {n + 1} de {units} · degrau {level + 1}/{READING_LADDER.length}: {READING_LADDER[level]!.label}
         {fixed === undefined && moved && <strong> · {level > firstLevel ? 'subiu de degrau' : 'desceu um degrau para firmar'}</strong>}
         {fixed === undefined && <> · 3 frases aprovadas seguidas sobem um degrau</>}
@@ -524,7 +538,7 @@ function RhythmRun({ settings, units, first, onDone }: { settings: Settings; uni
   if (!l) return null;
   return (
     <>
-      <p className="muted small">
+      <p className="muted small extra">
         Lição {l.n} de {RHYTHM_LESSONS.length} · {meterLabel(l.meter)} · {k + 1} de {units} hoje
       </p>
       <Execution
@@ -587,8 +601,9 @@ function RepertoireRun({
   const last = played.length + 1 >= units;
   return (
     <>
-      <p className="muted small">
-        <strong>{run.piece.title}</strong> · {run.piece.composer} · nível {run.piece.level} · obra {played.length + 1} de {units}
+      <p className="piece-title">
+        {run.piece.title} <span className="muted">· {run.piece.composer}</span>
+        <span className="muted extra"> · nível {run.piece.level} · obra {played.length + 1} de {units}</span>
       </p>
       <ReadingSession
         key={run.piece.id}

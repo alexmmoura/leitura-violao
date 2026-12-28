@@ -10,7 +10,9 @@ import { asSounding, pitchName } from '../core/theory/pitch';
 import { preferredSpelling } from '../core/theory/spelling';
 import { db, localDay } from '../data/db';
 import type { Settings } from '../data/settings';
-import { useEnterNext } from './nextAction';
+import { useStart } from './focus';
+import { useEnterNext, useNextAction } from './nextAction';
+import Result from './Result';
 import Fretboard, { type Mark } from './Fretboard';
 import { ReviewBanner, useReviewQueue, type ReviewProps } from './review';
 import type { ChordQuality } from '../core/theory/chords';
@@ -27,12 +29,13 @@ function logEar(kcId: string, correct: boolean, choice: string) {
     .catch(() => undefined);
 }
 
-export default function EarPage({ settings, review, onReviewDone }: { settings: Settings } & ReviewProps) {
+export default function EarPage({ settings, review, onReviewDone, direct }: { settings: Settings; direct?: boolean } & ReviewProps) {
+  const [started, begin] = useStart(!!direct || !!review?.length, onReviewDone);
   const inst = useMemo(() => makeGuitar({ frets: settings.frets }), [settings.frets]);
   const [mode, setMode] = useState<Mode>('degree');
   const [level, setLevel] = useState(2);
   const [seed, setSeed] = useState(randomSeed);
-  const [answer, setAnswer] = useState<{ ok: boolean; text: string } | null>(null);
+  const [answer, setAnswer] = useState<{ ok: boolean; text: string; choice: string } | null>(null);
   const [score, setScore] = useState({ n: 0, ok: 0 });
   const [dict, setDict] = useState<FretLocation[]>([]);
   const naming = { naming: settings.naming, octaves: settings.octaves };
@@ -98,16 +101,18 @@ export default function EarPage({ settings, review, onReviewDone }: { settings: 
     setAnswer(null);
     setDict([]);
   };
+  useNextAction(answer ? next : null, undefined, started);
   useEnterNext(answer ? next : null);
   // toca automaticamente cada pergunta nova
   useEffect(() => {
+    if (!started) return;
     play();
     return stopPlayback;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seed, mode, level]);
+  }, [seed, mode, level, started]);
 
   const record = (ok: boolean, kc: string, choice: string, text: string) => {
-    setAnswer({ ok, text });
+    setAnswer({ ok, text, choice });
     setScore((s) => ({ n: s.n + 1, ok: s.ok + (ok ? 1 : 0) }));
     logEar(kc, ok, choice);
   };
@@ -151,10 +156,14 @@ export default function EarPage({ settings, review, onReviewDone }: { settings: 
           <option value={3}>Nível 3</option>
           <option value={4}>Nível 4</option>
         </select>
-        <button type="button" onClick={play}>🔊 Ouvir de novo</button>
       </div>
 
-      <div className="train-stage">
+      {!started && (
+        <div className="actions center">
+          <button type="button" className="btn-primary start-btn" onClick={begin}>Começar</button>
+        </div>
+      )}
+      {started && <div className="train-stage">
         {mode === 'degree' && (
           <>
             <p className="prompt"><span className="tag">Depois da cadência, qual grau soou?</span></p>
@@ -164,7 +173,7 @@ export default function EarPage({ settings, review, onReviewDone }: { settings: 
                   key={d}
                   type="button"
                   disabled={!!answer}
-                  className={answer ? (d === degreeQ.degree ? 'is-right' : '') : ''}
+                  className={answer ? (d === degreeQ.degree ? 'is-right' : answer.choice === String(d + 1) ? 'is-wrong' : '') : ''}
                   onClick={() => record(d === degreeQ.degree, `grau:${degreeQ.degree + 1}`, String(d + 1), `Era o grau ${DEGREE_LABEL[degreeQ.degree]} (${name(degreeQ.midi)} na tonalidade de ${name(degreeQ.tonic).replace(/\d+$/, '')} maior).`)}
                 >
                   {l}
@@ -188,7 +197,7 @@ export default function EarPage({ settings, review, onReviewDone }: { settings: 
                     key={code}
                     type="button"
                     disabled={!!answer}
-                    className={answer && right ? 'is-right' : ''}
+                    className={answer ? (right ? 'is-right' : answer.choice === code ? 'is-wrong' : '') : ''}
                     onClick={() => record(right, `ouvido-int:${code}:${intervalQ.mode}`, code, `Era ${intervalName(intervalQ.interval)} (${name(intervalQ.low)} e ${name(intervalQ.high)}).`)}
                   >
                     {intervalName(iv)}
@@ -208,7 +217,7 @@ export default function EarPage({ settings, review, onReviewDone }: { settings: 
                   key={q}
                   type="button"
                   disabled={!!answer}
-                  className={answer && q === chordQ.quality ? 'is-right' : ''}
+                  className={answer ? (q === chordQ.quality ? 'is-right' : answer.choice === q ? 'is-wrong' : '') : ''}
                   onClick={() => record(q === chordQ.quality, `ouvido-acorde:${chordQ.quality}`, q, `Era ${QUALITY_LABEL[chordQ.quality]} (fundamental ${name(chordQ.root)}).`)}
                 >
                   {QUALITY_LABEL[q]}
@@ -230,18 +239,13 @@ export default function EarPage({ settings, review, onReviewDone }: { settings: 
           </>
         )}
 
+        <button type="button" className="quiz-listen ear-listen" aria-label="Ouvir de novo" title="Ouvir de novo" onClick={play}>🔊</button>
+
         {answer && (
-          <div className={`feedback ${answer.ok ? 'is-ok' : 'is-bad'}`}>
-            <p className="feedback-title">{answer.ok ? 'Correto' : 'Incorreto'}</p>
-            <p>{answer.text}</p>
-            <div className="actions">
-              <button type="button" onClick={play}>Ouvir de novo</button>
-              <button type="button" className="btn-primary" onClick={next}>Próximo</button>
-            </div>
-          </div>
+          <Result ok={answer.ok} answer={answer.text} onNext={next} />
         )}
-        <p className="muted small">Nesta série: {score.ok}/{score.n}</p>
-      </div>
+        <p className="muted small extra">Nesta série: {score.ok}/{score.n}</p>
+      </div>}
     </section>
   );
 }

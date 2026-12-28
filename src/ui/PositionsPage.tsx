@@ -13,6 +13,7 @@ import type { Settings } from '../data/settings';
 import Fretboard, { type Mark } from './Fretboard';
 import { secs } from './format';
 import Staff from './Staff';
+import { useExerciseBack } from './focus';
 import ReadingSession from './ReadingSession';
 import TrainingSession, { type SessionResult } from './TrainingSession';
 import { generateMelody, type Melody, type MelodyConfig } from '../core/melody/melody';
@@ -98,6 +99,7 @@ export default function PositionsPage({ settings }: { settings: Settings }) {
     [spec, inst, save],
   );
 
+  useExerciseBack(phrases ? () => { save(phrases.notes, phrases.sessionId, null); setPhrases(null); } : null);
   if (phrases) {
     const m = phrases.melodies[phrases.index]!;
     return (

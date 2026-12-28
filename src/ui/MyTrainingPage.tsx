@@ -11,6 +11,7 @@ import { useLearningData } from '../data/learning';
 import type { Settings } from '../data/settings';
 import { secs } from './format';
 import TrainingSession, { type SessionQuestion, type SessionResult } from './TrainingSession';
+import { useExerciseBack } from './focus';
 import ReadingSession from './ReadingSession';
 import { generateMelody, type Melody } from '../core/melody/melody';
 import { parsePositionKey } from '../core/learning/kc';
@@ -171,6 +172,7 @@ export default function MyTrainingPage({
     }
   };
 
+  useExerciseBack(application ? () => setApplication(null) : null);
   if (application) {
     return (
       <section className="page">

@@ -27,6 +27,8 @@ import type { Settings } from '../data/settings';
 import Fretboard, { type Mark } from './Fretboard';
 import HarmonicField from './HarmonicField';
 import Staff from './Staff';
+import { useStart } from './focus';
+import Result from './Result';
 import { MicStart } from './MicStart';
 import { ReviewBanner, useReviewQueue, type ReviewProps } from './review';
 
@@ -124,9 +126,10 @@ function describeReq(q: BuildQ): string {
 
 // ---------------------------------------------------------------- página
 
-export default function ChordsPage({ settings, review, onReviewDone }: { settings: Settings } & ReviewProps) {
+export default function ChordsPage({ settings, review, onReviewDone, direct }: { settings: Settings; direct?: boolean } & ReviewProps) {
   const inst = useMemo(() => makeGuitar({ frets: settings.frets }), [settings.frets]);
   const [mode, setMode] = useState<Mode>(review?.length ? 'build' : 'field');
+  const [started, begin] = useStart(!!direct || !!review?.length, onReviewDone);
   const rq = useReviewQueue(review);
   const cur = rq.current;
   const buildForce = cur?.startsWith('acorde:') ? parseBuildForce(cur) : null;
@@ -151,7 +154,7 @@ export default function ChordsPage({ settings, review, onReviewDone }: { setting
         <HelpText>Módulo G — campo harmônico de cada tom, e acordes no braço: o nome do acorde não é uma digitação, qualquer voicing válido é aceito e o app explica qual você fez.</HelpText>
       </header>
       <ReviewBanner q={rq} naming={settings.naming} onExit={onReviewDone} />
-      <div className="tabs" role="tablist">
+      <div className={started ? 'tabs' : 'mode-list'} role="tablist">
         {(
           [
             ['field', 'Campo harmônico'],
@@ -161,16 +164,16 @@ export default function ChordsPage({ settings, review, onReviewDone }: { setting
             ['leading', 'Condução de vozes'],
           ] as [Mode, string][]
         ).map(([m, l]) => (
-          <button key={m} type="button" role="tab" aria-selected={mode === m} className={`tab${mode === m ? ' is-on' : ''}`} onClick={() => setMode(m)}>
+          <button key={m} type="button" role="tab" aria-selected={started && mode === m} className={started ? `tab${mode === m ? ' is-on' : ''}` : 'mode-btn'} onClick={() => { setMode(m); if (!started) begin(); }}>
             {l}
           </button>
         ))}
       </div>
-      {mode === 'field' && <HarmonicField key={cur ?? 'livre'} inst={inst} settings={settings} force={cur?.startsWith('campo:') ? cur : undefined} onNext={onNext} />}
-      {mode === 'build' && <Build key={cur ?? 'livre'} inst={inst} settings={settings} force={buildForce ?? undefined} onNext={onNext} />}
-      {mode === 'identify' && <Identify key={cur ?? 'livre'} inst={inst} settings={settings} force={idForce ?? undefined} onNext={onNext} />}
-      {mode === 'caged' && <Caged inst={inst} settings={settings} />}
-      {mode === 'leading' && <Leading key={cur ?? 'livre'} inst={inst} settings={settings} onNext={onNext} />}
+      {started && mode === 'field' && <HarmonicField key={cur ?? 'livre'} inst={inst} settings={settings} force={cur?.startsWith('campo:') ? cur : undefined} onNext={onNext} />}
+      {started && mode === 'build' && <Build key={cur ?? 'livre'} inst={inst} settings={settings} force={buildForce ?? undefined} onNext={onNext} />}
+      {started && mode === 'identify' && <Identify key={cur ?? 'livre'} inst={inst} settings={settings} force={idForce ?? undefined} onNext={onNext} />}
+      {started && mode === 'caged' && <Caged inst={inst} settings={settings} />}
+      {started && mode === 'leading' && <Leading key={cur ?? 'livre'} inst={inst} settings={settings} onNext={onNext} />}
     </section>
   );
 }
@@ -298,7 +301,7 @@ function Build({ inst, settings, force, onNext }: { inst: Inst; settings: Settin
         <span className="tag">Construa: {describeReq(q)}</span>
       </p>
       <Staff fifths={0} notes={writtenChord(q.chord, q.req.inversion ?? 0)} chord label={`Acorde ${chordSymbol(q.chord)}`} />
-      <p className="muted small center">Na pauta, em posição fechada; no braço, distribua como pedido.</p>
+      <p className="muted small center extra">Na pauta, em posição fechada; no braço, distribua como pedido.</p>
 
       <Fretboard inst={inst} settings={settings} window={null} marks={marks} onCellClick={ev ? undefined : (l) => sel.toggle(l)} disabled={!!ev} />
 
@@ -306,8 +309,8 @@ function Build({ inst, settings, force, onNext }: { inst: Inst; settings: Settin
         <div className="actions center">
           <button type="button" className="btn-primary" disabled={sel.locs.length < 3} onClick={confirm}>Confirmar</button>
           <button type="button" onClick={sel.clear}>Limpar</button>
-          <button type="button" disabled={sel.locs.length === 0} onClick={() => void playEvents(harmonic(soundingMidis(sel.locs, inst)), settings.aRef)}>Ouvir o meu</button>
-          <button type="button" onClick={() => void playEvents(harmonic(soundingMidis(q.example, inst)), settings.aRef)}>Ouvir o acorde</button>
+          <button type="button" className="extra" disabled={sel.locs.length === 0} onClick={() => void playEvents(harmonic(soundingMidis(sel.locs, inst)), settings.aRef)}>Ouvir o meu</button>
+          <button type="button" className="extra" onClick={() => void playEvents(harmonic(soundingMidis(q.example, inst)), settings.aRef)}>Ouvir o acorde</button>
         </div>
       )}
 
@@ -327,13 +330,11 @@ function Build({ inst, settings, force, onNext }: { inst: Inst; settings: Settin
       )}
 
       {ev && (
-        <div className={`feedback ${ev.correct ? 'is-ok' : 'is-bad'}`}>
-          <p className="feedback-title">{ev.correct ? 'Correto' : 'Ainda não'}</p>
+        <Result ok={ev.correct} onNext={next}>
           <Checks ev={ev} />
           {sel.locs.length > 0 && <p className="small">{analysisLine(ev)}</p>}
           {!ev.correct && <p className="small">Um exemplo válido aparece em verde no braço (há outros).</p>}
-          <button type="button" className="btn-primary" onClick={next}>Próximo</button>
-        </div>
+        </Result>
       )}
     </div>
   );
@@ -433,14 +434,12 @@ function Identify({ inst, settings, force, onNext }: { inst: Inst; settings: Set
         })}
       </div>
       {done !== null && (
-        <div className={`feedback ${done ? 'is-ok' : 'is-bad'}`}>
-          <p className="feedback-title">{done ? 'Correto' : 'Incorreto'}</p>
+        <Result ok={done} onNext={next} answer={<><strong>{chordSymbol(q.chord, settings.naming)}</strong> · {INVERSION_LABEL[q.inversion]!.split(' (')[0]}</>}>
           <p>
-            {chordSymbol(q.chord, settings.naming)}, {INVERSION_LABEL[q.inversion]}. {analysisLine(ev).replace('Você fez', 'Distribuição')}
+            {analysisLine(ev).replace('Você fez', 'Distribuição')}
           </p>
           <p className="small muted">No braço: F = fundamental, 3/5/7 = funções.</p>
-          <button type="button" className="btn-primary" onClick={next}>Próximo</button>
-        </div>
+        </Result>
       )}
     </div>
   );
@@ -568,7 +567,8 @@ function Leading({ inst, settings, onNext }: { inst: Inst; settings: Settings; o
       </p>
       {target ? (
         <p className="center">
-          Do acorde anterior (cinza), monte <strong>{chordSymbol(target, settings.naming)}</strong> nas cordas {strings.join('-')} movendo as vozes o mínimo possível.
+          Monte <strong>{chordSymbol(target, settings.naming)}</strong> nas cordas {strings.join('-')}
+          <span className="extra"> a partir do acorde anterior (cinza), movendo as vozes o mínimo possível</span>
         </p>
       ) : (
         <p className="center">Progressão completa. Movimento total: {history.slice(1).reduce((s, v, i) => s + voiceLeadingCost(history[i]!, v, inst), 0)} semitons.</p>
@@ -581,7 +581,7 @@ function Leading({ inst, settings, onNext }: { inst: Inst; settings: Settings; o
             <button type="button" onClick={sel.clear}>Limpar</button>
           </>
         )}
-        <button type="button" onClick={() => void playEvents(history.flatMap((v, i) => harmonic(soundingMidis(v, inst), i * 1.4, 1.4)), settings.aRef)}>Ouvir a progressão até aqui</button>
+        <button type="button" className="extra" onClick={() => void playEvents(history.flatMap((v, i) => harmonic(soundingMidis(v, inst), i * 1.4, 1.4)), settings.aRef)}>Ouvir a progressão até aqui</button>
         {!target && (
           <button type="button" onClick={() => { setStep(1); setHistory([start]); }}>Recomeçar</button>
         )}
@@ -590,10 +590,12 @@ function Leading({ inst, settings, onNext }: { inst: Inst; settings: Settings; o
         )}
       </div>
       {result && (
-        <div className={`feedback ${result.ev.correct && result.best && result.cost <= result.best.cost ? 'is-ok' : 'is-bad'}`}>
-          <p className="feedback-title">
-            {!result.ev.correct ? 'Acorde incorreto' : result.best && result.cost <= result.best.cost ? 'Condução ótima' : 'Acorde certo, mas dá para mover menos'}
-          </p>
+        <Result
+          ok={result.ev.correct && !!result.best && result.cost <= result.best.cost}
+          answer={result.ev.correct && result.best && result.cost > result.best.cost ? 'Acorde certo, mas dá para mover menos' : undefined}
+          onNext={advance}
+          nextLabel={step + 1 < prog.length ? 'Próximo acorde' : 'Concluir'}
+        >
           {!result.ev.correct && <Checks ev={result.ev} />}
           {result.ev.correct && result.best && (
             <p>
@@ -601,12 +603,9 @@ function Leading({ inst, settings, onNext }: { inst: Inst; settings: Settings; o
               {result.cost > result.best.cost && ' A solução de menor movimento está em verde.'} Notas comuns ficam paradas; as outras andam por grau.
             </p>
           )}
-          <button type="button" className="btn-primary" onClick={advance}>
-            {step + 1 < prog.length ? 'Próximo acorde' : 'Concluir'}
-          </button>
-        </div>
+        </Result>
       )}
-      <button type="button" className="btn-ghost" onClick={() => void playEvents(melodic(soundingMidis(prev, inst), 0.3), settings.aRef)}>Arpejar o acorde anterior</button>
+      <button type="button" className="btn-ghost extra" onClick={() => void playEvents(melodic(soundingMidis(prev, inst), 0.3), settings.aRef)}>Arpejar o acorde anterior</button>
     </div>
   );
 }

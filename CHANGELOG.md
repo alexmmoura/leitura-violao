@@ -19,6 +19,15 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.22.0 — 28/12/2026
+
+- **Exercícios em tela limpa.** Durante qualquer exercício ficam só o exercício, voltar, som, avançar e o resultado. Títulos, etapas, opções, contadores, dicas de teclado e microfone abrem no botão **ⓘ**, ao lado do som.
+- O resultado virou uma faixa curta: ✔ Certo ou ✖ Errado, a resposta em uma linha e "Próxima". O resto fica em "Ver explicação".
+- "‹ Voltar" volta para a escolha do exercício; na Sessão de hoje, volta para o início.
+- Acordes, Intervalos, Treinamento auditivo e Ritmo livre abrem na escolha das opções, com um botão "Começar".
+- Sessão de hoje: uma barrinha fina mostra em que etapa você está. "Pular etapa" fica no ⓘ.
+- Leitura: no fim da frase, o resultado aparece no topo da tela.
+
 ## 1.21.0 — 28/12/2026
 
 - Exercícios de achar as notas: depois de responder, a correção diz a região da nota, por exemplo "Sol médio". Com o celular deitado, aparece no canto da pauta ("Sol médio · 4 lugares"). As regiões são grave, médio, agudo e agudíssimo.

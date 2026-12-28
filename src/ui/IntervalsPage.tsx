@@ -19,6 +19,9 @@ import { asSounding, pitchName, writtenMidiOf, writtenToSounding, type SpelledPi
 import { isSimpleSpelling } from '../core/theory/spelling';
 import { db, localDay } from '../data/db';
 import type { Settings } from '../data/settings';
+import { useStart } from './focus';
+import { useNextAction } from './nextAction';
+import Result from './Result';
 import Fretboard, { type Mark } from './Fretboard';
 import Staff from './Staff';
 import { ReviewBanner, useReviewQueue, type ReviewProps } from './review';
@@ -92,8 +95,9 @@ function logInterval(kcId: string, correct: boolean, rtMs: number, choice: strin
     .catch(() => undefined);
 }
 
-export default function IntervalsPage({ settings, review, onReviewDone }: { settings: Settings } & ReviewProps) {
+export default function IntervalsPage({ settings, review, onReviewDone, direct }: { settings: Settings; direct?: boolean } & ReviewProps) {
   const inst = useMemo(() => makeGuitar({ frets: settings.frets }), [settings.frets]);
+  const [started, begin] = useStart(!!direct || !!review?.length, onReviewDone);
   const [mode, setMode] = useState<Mode>('name');
   const [level, setLevel] = useState(1);
   const [dir, setDir] = useState<Dir>('asc');
@@ -113,6 +117,7 @@ export default function IntervalsPage({ settings, review, onReviewDone }: { sett
   };
   const regenerate = () => show(makeQuestion(level, dir, inst, randomSeed()));
   const next = () => (rq.active ? rq.advance() : regenerate());
+  useNextAction(answer ? next : null, undefined, started);
 
   // prática livre: muda de configuração → nova questão (fora da revisão)
   useEffect(() => {
@@ -221,12 +226,17 @@ export default function IntervalsPage({ settings, review, onReviewDone }: { sett
         </fieldset>
       </div>
 
-      <div className="train-stage">
+      {!started && (
+        <div className="actions center">
+          <button type="button" className="btn-primary start-btn" onClick={begin}>Começar</button>
+        </div>
+      )}
+      {started && <div className="train-stage">
         <p className="prompt">
           <span className="tag">
             {mode === 'name'
               ? 'Qual é o intervalo?'
-              : `Encontre a ${intervalName(q.iv)} ${q.dir === 'asc' ? 'acima' : 'abaixo'} da nota marcada (perto dela)`}
+              : `Encontre a ${intervalName(q.iv)} ${q.dir === 'asc' ? 'acima' : 'abaixo'} da nota marcada`}
           </span>
         </p>
         <Staff fifths={0} notes={staffNotes} label="Intervalo" />
@@ -246,7 +256,7 @@ export default function IntervalsPage({ settings, review, onReviewDone }: { sett
                   {qualityName(ql)}
                 </button>
               ))}
-              {num === null && <span className="muted small">escolha o número (teclas 2–8)</span>}
+              {num === null && <span className="muted small extra">escolha o número (teclas 2–8)</span>}
             </div>
           </div>
         )}
@@ -254,14 +264,12 @@ export default function IntervalsPage({ settings, review, onReviewDone }: { sett
         {mode === 'locate' && <Fretboard inst={inst} settings={settings} window={null} marks={marks} onCellClick={(l) => onLocate(l)} disabled={!!answer} />}
 
         {answer && (
-          <div className={`feedback ${answer.correct ? 'is-ok' : 'is-bad'}`}>
-            <p className="feedback-title">{answer.correct ? 'Correto' : 'Incorreto'}</p>
+          <Result ok={answer.correct} answer={<strong>{intervalName(q.iv)}</strong>} onNext={next}>
             <p>{answer.text}</p>
-            <button type="button" className="btn-primary" onClick={next}>Próximo (Enter)</button>
-          </div>
+          </Result>
         )}
-        <p className="muted small">Nesta série: {score.ok}/{score.n}</p>
-      </div>
+        <p className="muted small extra">Nesta série: {score.ok}/{score.n}</p>
+      </div>}
     </section>
   );
 }

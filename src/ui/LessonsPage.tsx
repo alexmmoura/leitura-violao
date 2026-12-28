@@ -12,6 +12,7 @@ import { db } from '../data/db';
 import type { Settings } from '../data/settings';
 import MelodyStaff from './MelodyStaff';
 import ReadingModeFieldset, { DEFAULT_READING_OPTIONS, type ReadingOptions } from './ReadingControls';
+import { useExerciseBack } from './focus';
 import ReadingSession from './ReadingSession';
 import { Execution } from './RhythmPage';
 import RhythmStaff from './RhythmStaff';
@@ -126,6 +127,7 @@ export function SolfegeLessonsPage({ settings }: { settings: Settings }) {
 function SolfegeRun({ title, melody, inst, settings, onBack, onNext, hasNext }: { title: string; melody: ReturnType<typeof buildScoreMelody>; inst: ReturnType<typeof makeGuitar>; settings: Settings; onBack: () => void; onNext: () => void; hasNext: boolean }) {
   const [opts, setOpts] = useState<ReadingOptions>({ ...DEFAULT_READING_OPTIONS, sing: true, preRead: 0 });
   const [run, setRun] = useState<number | null>(null);
+  useExerciseBack(run ? onBack : null);
   const start = () => {
     if (opts.mode !== 'static') void audioContext().resume();
     setRun(Date.now());
@@ -138,7 +140,7 @@ function SolfegeRun({ title, melody, inst, settings, onBack, onNext, hasNext }: 
           <ReadingModeFieldset o={opts} set={(p) => setOpts((o) => ({ ...o, ...p }))} compound={isCompound(melody.config.meter ?? 4)} />
         </div>
       )}
-      <div className="actions">
+      <div className={`actions${run ? ' extra' : ''}`}>
         <button type="button" className="btn-primary" onClick={start}>{run ? 'Recomeçar' : 'Começar'}</button>
         {run && <button type="button" className="btn-ghost" onClick={() => setRun(null)}>⚙ Opções</button>}
         {hasNext && <button type="button" onClick={onNext}>Próxima lição ›</button>}
@@ -162,6 +164,7 @@ export function RhythmLessonsPage({ settings }: { settings: Settings }) {
   const [subdivide, setSubdivide] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const done = useDone('licao-ritmo:', refresh);
+  useExerciseBack(n === null ? null : () => { setRefresh((r) => r + 1); setN(null); });
 
   if (n === null) {
     return (

@@ -41,18 +41,28 @@ vivo. Só existe no desenvolvimento; não vai para o site.
 - A chave que assina o APK NÃO fica no repositório (secrets do GitHub); nunca pedir nem
   mostrar a senha dela.
 
+## Exercício em tela limpa (pedido do usuário, dez/2026)
+
+- Durante o exercício só aparecem: o exercício, voltar, som, avançar e o resultado. **Nada de
+  texto novo na tela do exercício**: apoio (título, opções, dica, contador, microfone) leva a
+  classe `extra` e só abre com o botão ⓘ (`src/ui/focus.ts`, classes `is-exercise`/`is-focus`).
+- Resultado sempre com `src/ui/Result.tsx`: ✔ Certo / ✖ Errado, resposta em uma linha,
+  "Próxima"; detalhes em "Ver explicação", fechado.
+- Módulo avulso abre na escolha das opções + "Começar" (`useStart`).
+
 ## Como o usuário quer as telas no celular (decidido junto, nov/2026)
 
 - **Foco total na pauta e no braço.** Em pé e deitado, o exercício vem primeiro; títulos,
   etapas, "Encerrar", microfone, "Nota inicial", "Mostrar nome", "Ver partitura inteira",
-  "Cores" e textos de informação ficam **embaixo** do braço (CSS `order`, `styles.css`).
+  "Cores" e textos de informação só aparecem com o ⓘ, e aí ficam **embaixo** do braço
+  (CSS `order`, `styles.css`).
 - **Simetria.** Títulos centralizados na tela (não no espaço que sobra); grupos de botões
   centralizados.
 - **Deitado:** enunciado, ♭ ♮ ♯ e Confirmar sobem para a linha do "‹ Estudar"; a pauta
   ocupa toda a largura; pauta e braço cabem juntos sem rolar; depois de responder, uma
   caixinha verde ✔ / vermelha ✖ e o "Próxima ›" aparecem no canto da pauta.
-- **Em pé:** um só botão de avançar — o "Próxima (Enter)" no meio do cabeçalho do quadro
-  de retorno (resultado à esquerda, tempo à direita); as explicações continuam, centralizadas.
+- **Em pé:** um só botão de avançar — o "Próxima" no meio do cabeçalho do quadro
+  de retorno (resultado à esquerda, tempo à direita, só com o ⓘ).
 - **Pauta sem branco sobrando:** `Staff.tsx` amplia o desenho conforme as notas da
   questão, num quadro de altura fixa (o braço não muda de lugar). A pauta clicável
   ("Escreva na pauta") mostra a faixa toda, Mi3 a Si6.

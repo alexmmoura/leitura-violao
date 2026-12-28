@@ -8,6 +8,7 @@ import { useSettings } from '../data/settings';
 import { setSoundOn } from '../audio/metronome';
 import { loadGuitar } from '../audio/player';
 import SoundToggle from './SoundToggle';
+import { setInfo, useFocus } from './focus';
 import NextButton from './NextButton';
 import MyTrainingPage from './MyTrainingPage';
 import PositionsPage from './PositionsPage';
@@ -205,6 +206,7 @@ export default function App() {
   const navigate = (p: PageId) => {
     setReview(null);
     setNavOverride(null);
+    setInfo(false);
     if (!TABS.some((t) => t.id === p)) setFrom(tabOf(page));
     setPage(p);
     window.scrollTo(0, 0);
@@ -215,9 +217,12 @@ export default function App() {
   const activeTab = isHub ? (page as TabId) : (PARENT[page] ?? from);
 
   const navCollapsed = navOverride ?? !isHub;
+  // durante o exercício a tela fica limpa: sem menu, títulos nem opções (o ⓘ traz de volta)
+  const focus = useFocus();
+  const exercise = !isHub && focus.exercise;
 
   return (
-    <div className={`shell${navCollapsed ? ' is-collapsed' : ''}`}>
+    <div className={`shell${navCollapsed ? ' is-collapsed' : ''}${exercise ? ' is-exercise' : ''}${exercise && !focus.info ? ' is-focus' : ''}`}>
       <nav className="tabbar" aria-label="Navegação principal">
         <div className="brand">
           <img className="brand-logo" src="./icon-192.png" alt="" width={28} height={28} />
@@ -247,12 +252,17 @@ export default function App() {
         )}
         {!isHub && (
           <div className="back-row">
-            <button type="button" className="back-bar" onClick={() => navigate(activeTab)}>
-              <span aria-hidden>‹</span> {TABS.find((t) => t.id === activeTab)!.label}
-              <span className="back-title">{titleOf(page)}</span>
+            <button type="button" className="back-bar" onClick={() => (focus.back ? focus.back() : navigate(activeTab))}>
+              <span aria-hidden>‹</span> {exercise ? 'Voltar' : TABS.find((t) => t.id === activeTab)!.label}
+              {!exercise && <span className="back-title">{titleOf(page)}</span>}
             </button>
             <div className="back-tools">
               <SoundToggle on={settings.soundOn} onChange={(soundOn) => update({ soundOn })} />
+              {exercise && (
+                <button type="button" className={`info-toggle${focus.info ? ' is-on' : ''}`} aria-pressed={focus.info} aria-label="Informações e opções" title="Informações e opções" onClick={() => setInfo(!focus.info)}>
+                  ⓘ
+                </button>
+              )}
               <NextButton />
             </div>
           </div>

@@ -4,6 +4,7 @@ import { randomSeed } from '../core/exercise/rng';
 import { kindInfo, makeQuizQuestion, pickKind, playableKinds, QUIZ_KINDS, type QuizKind, type QuizOption, type QuizQuestion } from '../core/quiz/quiz';
 import { db, localDay } from '../data/db';
 import type { Settings } from '../data/settings';
+import { useExerciseBack } from './focus';
 import { useEnterNext, useNextAction } from './nextAction';
 import { FigureGlyph, MelodyGlyph, RhythmGlyph } from './QuizScore';
 
@@ -171,6 +172,7 @@ export function QuizRun({
   };
   useNextAction(checked ? next : finished && onDone ? onDone : null, 'Continuar');
 
+  useExerciseBack(onExit ?? null);
   useEnterNext(checked ? next : finished ? (onDone ?? onAgain) : null);
 
   if (!q) {
@@ -212,7 +214,7 @@ export function QuizRun({
     <div className="quiz">
       <div className="quiz-top">
         {onExit && (
-          <button type="button" className="quiz-close" aria-label="Encerrar" onClick={onExit}>
+          <button type="button" className="quiz-close extra" aria-label="Encerrar" onClick={onExit}>
             ✕
           </button>
         )}

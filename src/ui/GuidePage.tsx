@@ -451,6 +451,11 @@ export default function GuidePage({ go, settings }: { go: (p: GuideTarget) => vo
             <strong>Número de questões</strong>: 10 a 50, ou sem fim.
           </li>
         </ul>
+        <h3>A tela do exercício</h3>
+        <p>
+          Durante o exercício aparecem só ele, <strong>‹ Voltar</strong>, o som, <strong>›</strong> (avançar) e o resultado. Toque em <strong>ⓘ</strong>, no alto, para abrir as
+          opções, as dicas, o microfone e o andamento da sessão; toque de novo para esconder. Depois de responder, <strong>Ver explicação</strong> mostra os detalhes.
+        </p>
         <h3>Atalhos de teclado</h3>
         <table>
           <thead>

@@ -1,3 +1,4 @@
+import { useExercise } from './focus';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 /**
@@ -21,13 +22,15 @@ const emit = () => {
 };
 let seq = 0;
 
-export function useNextAction(run: (() => void) | null | undefined, label = 'Próxima'): void {
+export function useNextAction(run: (() => void) | null | undefined, label = 'Próxima', active = true): void {
+  useExercise(active); // quem tem "Próxima" é exercício: a tela fica limpa
   const id = useRef(0);
   if (id.current === 0) id.current = ++seq;
   const ref = useRef(run);
   ref.current = run;
   const has = !!run;
   useEffect(() => {
+    if (!active) return;
     const me = id.current;
     stack.push({ id: me, run: null, label });
     emit();
@@ -36,13 +39,13 @@ export function useNextAction(run: (() => void) | null | undefined, label = 'Pr�
       emit();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [active]);
   useEffect(() => {
     const i = stack.findIndex((e) => e.id === id.current);
     if (i < 0) return;
     stack[i] = { id: id.current, run: has ? () => ref.current?.() : null, label };
     emit();
-  }, [has, label]);
+  }, [has, label, active]);
 }
 
 /**

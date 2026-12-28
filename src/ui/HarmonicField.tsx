@@ -28,6 +28,7 @@ import { chordSymbol, chordTones, type Chord } from '../core/theory/chords';
 import { alterSymbol, letterName, type Naming, type SpelledPitch } from '../core/theory/pitch';
 import { db, localDay } from '../data/db';
 import type { Settings } from '../data/settings';
+import Result from './Result';
 import Fretboard, { type Mark } from './Fretboard';
 
 /**
@@ -213,7 +214,7 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
   return (
     <div className="train-stage field-stage">
       <div
-        className="field-status muted small"
+        className="field-status muted small extra"
         title={`Passo ${FIELD_PATH.indexOf(step) + 1} de ${FIELD_PATH.length}. ${FIELD_PASS} certas em 10 passam para o próximo tom.`}
       >
         {units !== undefined && <span>{count + 1}/{units} · </span>}
@@ -266,7 +267,7 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
       )}
 
       {!answered && (
-        <div className="actions field-tools">
+        <div className="actions field-tools extra">
           <button type="button" className="btn-ghost small" aria-expanded={hint} onClick={() => setHint((h) => !h)}>
             {hint ? 'Esconder o campo' : `Ver o campo de ${key} (dica)`}
           </button>
@@ -280,14 +281,12 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
       )}
 
       {answered && (
-        <div className={`feedback ${right ? 'is-ok' : 'is-bad'}`}>
-          <p className="feedback-title">
-            <span className="feedback-result">{right ? '✔ Certo' : '✖ Não foi'}</span>
-            <button type="button" className="btn-primary" onClick={goNext}>
-              {onNext ? 'Próxima revisão' : last ? 'Concluir' : 'Próxima'}
-            </button>
-            <span />
-          </p>
+        <Result
+          ok={right}
+          answer={<><strong>{q.target.label}</strong> = <strong>{sym(target)}</strong></>}
+          onNext={goNext}
+          nextLabel={onNext ? 'Próxima revisão' : last ? 'Concluir' : 'Próxima'}
+        >
           <p className="field-explain">
             Em {key}, o grau <strong>{q.target.label}</strong> é <strong>{sym(target)}</strong> — função de{' '}
             {FUNCTION_LABEL[FUNCTION_OF[step.key.mode][q.target.degree]!]}.
@@ -312,11 +311,11 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
           )}
           <FieldRow q={q} naming={naming} show />
           <button type="button" className="btn-ghost small" onClick={play}>🔊 Ouvir o acorde</button>
-        </div>
+        </Result>
       )}
 
       {units === undefined && !forced && (
-        <div className="field-level">
+        <div className="field-level extra">
           <label className="small" htmlFor="field-step">Tom para praticar</label>
           <select
             id="field-step"

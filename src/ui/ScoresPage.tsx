@@ -545,7 +545,7 @@ function Practice({ score, inst, settings, onBack }: { score: ScoreDef; inst: In
               <ReadingModeFieldset o={opts} set={(p) => setOpts((o) => ({ ...o, ...p }))} compound={isCompound(score.meter)} />
             </div>
           )}
-          <div className="actions">
+          <div className={`actions${run ? ' extra' : ''}`}>
             <button type="button" className="btn-primary" onClick={start}>
               {run ? 'Recomeçar' : 'Começar'}
             </button>

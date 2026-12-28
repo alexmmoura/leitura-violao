@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useEnterNext, useNextAction } from './nextAction';
 import { readingPassed } from '../core/daily/ladder';
 import { audioContext, eventToAudioTime, scheduleClicks, type ClickPlan } from '../audio/metronome';
@@ -20,6 +20,7 @@ import type { NoteEvent } from '../core/audio/tracker';
 import { useMidiLocations } from '../audio/midiInput';
 import MelodyStaff, { type EventMark } from './MelodyStaff';
 import { melodic, playEvents } from '../audio/player';
+import Result from './Result';
 import { MicStart } from './MicStart';
 
 /**
@@ -111,6 +112,11 @@ export default function ReadingSession({ melody, mode, bpm, inst, settings, modu
   const goOn = outcome && onDone ? () => onDone(outcome) : null;
   useNextAction(goOn, continueLabel ?? 'Continuar');
   useEnterNext(goOn);
+  // o resultado aparece no topo da tela
+  const finished = !!outcome;
+  useEffect(() => {
+    if (finished) window.scrollTo(0, 0);
+  }, [finished]);
 
   // ---------- estático ----------
   const [k, setK] = useState(0);
@@ -420,7 +426,7 @@ export default function ReadingSession({ melody, mode, bpm, inst, settings, modu
   return (
     <div className="reading">
       <div className="reading-head">
-        <span>
+        <span className="extra">
           <strong>{regionLabel}</strong> · {mode === 'static' ? 'nota a nota' : `${bpm} bpm`} · {notes.length} notas
         </span>
         {mode !== 'static' && phase === 'run' && (
@@ -432,7 +438,7 @@ export default function ReadingSession({ melody, mode, bpm, inst, settings, modu
           </span>
         )}
         {mode !== 'static' && phase === 'run' && (mode === 'continuous' || micOn) && (
-          <span className="live-score" aria-live="polite">
+          <span className="live-score extra" aria-live="polite">
             <span className="ok">✔ {liveScore.ok}</span>
             {liveScore.warn > 0 && <span className="warn">≈ {liveScore.warn}</span>}
             <span className="bad">✖ {liveScore.bad}</span>
@@ -474,7 +480,8 @@ export default function ReadingSession({ melody, mode, bpm, inst, settings, modu
 
       {phase === 'pre' && (
         <div className="preread">
-          <strong>Pré-leitura: {preLeft} s</strong> — confira armadura, compasso, ritmos difíceis, região e onde a mão muda de posição.
+          <strong>Pré-leitura: {preLeft} s</strong>
+          <span className="extra"> — confira armadura, compasso, ritmos difíceis, região e onde a mão muda de posição.</span>
           <button type="button" onClick={() => setPreLeft(0)}>Começar já</button>
         </div>
       )}
@@ -484,7 +491,7 @@ export default function ReadingSession({ melody, mode, bpm, inst, settings, modu
           <button type="button" className="btn-primary" onClick={() => setBegun(true)}>
             ▶ Começar a ler
           </button>
-          <span className="muted small">Leia a partitura inteira antes de começar.</span>
+          <span className="muted small extra">Leia a partitura inteira antes de começar.</span>
         </div>
       )}
       <div ref={staffBox} className="reading-staff">
@@ -524,7 +531,7 @@ export default function ReadingSession({ melody, mode, bpm, inst, settings, modu
       />
 
       {/* pauta e braço em primeiro plano: os controles ficam abaixo deles */}
-      <div className="reading-tools">
+      <div className="reading-tools extra">
         {tall && phase === 'run' && reading && (
           <button type="button" className="btn-ghost follow-toggle" onClick={() => setPeek((v) => !v)}>
             {peek ? '↥ Voltar a acompanhar a nota da vez' : '↧ Ver partitura inteira'}
@@ -552,12 +559,13 @@ export default function ReadingSession({ melody, mode, bpm, inst, settings, modu
             <button type="button" onClick={() => selfAssess(0.8)}>Parei 1–2 vezes</button>
             <button type="button" onClick={() => selfAssess(0.5)}>Parei várias vezes</button>
           </div>
-          <p className="muted small">Autoavaliação, porque o microfone estava desligado. Ligue-o antes de começar para o app verificar alturas e tempo.</p>
+          <p className="muted small extra">Autoavaliação, porque o microfone estava desligado. Ligue-o antes de começar para o app verificar alturas e tempo.</p>
         </div>
       )}
 
-      {outcome && <OutcomeView o={outcome} notes={notes.length} statuses={statuses} onContinue={onDone ? () => onDone(outcome) : undefined} continueLabel={continueLabel} />}
-      {phase === 'done' && mode === 'static' && statuses.some((s) => s.status !== 'ok') && (
+      {outcome && (
+        <OutcomeView o={outcome} notes={notes.length} statuses={statuses} onContinue={onDone ? () => onDone(outcome) : undefined} continueLabel={continueLabel}>
+          {mode === 'static' && statuses.some((s) => s.status !== 'ok') && (
         <p className="small">
           Erros:{' '}
           {statuses
@@ -566,6 +574,8 @@ export default function ReadingSession({ melody, mode, bpm, inst, settings, modu
             .map((x) => `${pitchName(notes[x.i]!.pitch!, { naming: settings.naming, octaves: settings.octaves })} → ${x.s.loc ? `você marcou ${locationLabel(x.s.loc)}` : 'nota errada (microfone)'}${x.s.status === 'region' ? ' (fora da região)' : ''}`)
             .join('; ')}
         </p>
+          )}
+        </OutcomeView>
       )}
     </div>
   );
@@ -608,18 +618,21 @@ function ReviewBox({ index, total, status, asked, right, marked, sameName, onClo
   );
 }
 
-function OutcomeView({ o, notes, statuses, onContinue, continueLabel }: { o: ReadingOutcome; notes: number; statuses: { ms: number }[]; onContinue?: () => void; continueLabel?: string }) {
+function OutcomeView({ o, notes, statuses, onContinue, continueLabel, children }: { children?: ReactNode; o: ReadingOutcome; notes: number; statuses: { ms: number }[]; onContinue?: () => void; continueLabel?: string }) {
   const s = o.summary;
   const good = s.continuity === null ? s.notesInTime >= 0.9 : s.notesInTime >= 0.85 && s.continuity >= 0.9;
   return (
-    <div className={`feedback ${good ? 'is-ok' : 'is-bad'}`}>
-      <p className="feedback-title">
-        {s.mode === 'static' ? `${Math.round(s.notesInTime * 100)}% certas` : `${Math.round(s.notesInTime * 100)}% no tempo`}
-        {s.continuity !== null && <span className="rt">continuidade {Math.round(s.continuity * 100)}%{s.selfAssessed ? ' (autoavaliação)' : ''}</span>}
-      </p>
+    <Result
+      ok={good}
+      title={`${good ? '✔' : '✖'} ${Math.round(s.notesInTime * 100)}%`}
+      answer={s.mode === 'static' ? `${Math.round(s.notesInTime * notes)} de ${notes} notas certas` : `${Math.round(s.notesInTime * 100)}% no tempo`}
+      onNext={onContinue}
+      nextLabel={continueLabel ?? 'Continuar'}
+    >
+      {s.continuity !== null && <p>Continuidade {Math.round(s.continuity * 100)}%{s.selfAssessed ? ' (autoavaliação)' : ''}</p>}
       {s.mode === 'static' && (
         <p>
-          {Math.round(s.notesInTime * notes)}/{notes} na primeira tentativa · tempo mediano por nota {secs(median(statuses.map((x) => x.ms)))}
+          Tempo mediano por nota {secs(median(statuses.map((x) => x.ms)))}
         </p>
       )}
       {o.evaluation && (
@@ -630,11 +643,7 @@ function OutcomeView({ o, notes, statuses, onContinue, continueLabel }: { o: Rea
         </p>
       )}
       <p className="muted small">Os números são a digitação sugerida — só uma referência.</p>
-      {onContinue && (
-        <button type="button" className="btn-primary" onClick={onContinue}>
-          {continueLabel ?? 'Continuar'}
-        </button>
-      )}
-    </div>
+      {children}
+    </Result>
   );
 }

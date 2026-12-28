@@ -10,6 +10,7 @@ import { beatsPer, COMPOUND_LEVEL_LABEL, isCompound, LEVEL_LABEL, meterLabel, ME
 import { keyLabel } from '../core/theory/keySignature';
 import { db } from '../data/db';
 import type { Settings } from '../data/settings';
+import { useExerciseBack } from './focus';
 import ReadingSession from './ReadingSession';
 import ReadingModeFieldset, { DEFAULT_READING_OPTIONS, type ReadingOptions } from './ReadingControls';
 import { ReviewBanner, useReviewQueue, type ReviewProps } from './review';
@@ -143,6 +144,7 @@ export default function ReadingPage({ settings, review, onReviewDone, presetSing
           ? `Começa com a mão na ${roman(specs.region.position)} posição (${span(specs.region)}) e muda para a ${roman(specs.shiftTo.position)} (${span(specs.shiftTo)}) durante a frase.`
           : `Dedo 1 (indicador) na casa ${specs.region.position}: a mão fica parada e você usa só as ${span(specs.region)}, um dedo por casa.`;
   const focus = !!run && !showConfig;
+  useExerciseBack(run ? () => { setRun(null); setShowConfig(false); } : null);
   const MODE_SHORT = { static: 'nota a nota', continuous: `contínuo, ${opts.bpm} bpm`, guitar: `no violão, ${opts.bpm} bpm` } as const;
 
   return (

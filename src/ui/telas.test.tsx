@@ -7,6 +7,7 @@ import { DEFAULT_SETTINGS } from '../data/settings';
 import Fretboard from './Fretboard';
 import GuidePage from './GuidePage';
 import ReadingSession from './ReadingSession';
+import Result from './Result';
 import RepertoirePage from './RepertoirePage';
 import { PIECES } from '../core/repertoire/pieces';
 
@@ -87,6 +88,17 @@ describe('sessão de leitura de frase', () => {
     expect(nota).toContain('fora da região pedida');
     const tempo = html(<ReadingSession melody={melody} mode="continuous" bpm={60} inst={g} settings={DEFAULT_SETTINGS} module="D" onDone={() => {}} />);
     expect(tempo).toContain('fora do tempo');
+  });
+});
+
+describe('resultado do exercício', () => {
+  it('mostra certo/errado, a resposta e Próxima; a explicação começa fechada', () => {
+    const out = html(<Result ok={false} answer="3ª maior" onNext={() => {}}><p>detalhe</p></Result>);
+    expect(out).toContain('✖ Errado');
+    expect(out).toContain('3ª maior');
+    expect(out).toContain('Próxima');
+    expect(out).toContain('<details class="more"><summary>Ver explicação');
+    expect(html(<Result ok />)).not.toContain('Ver explicação');
   });
 });
 

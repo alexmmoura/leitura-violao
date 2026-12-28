@@ -11,6 +11,7 @@ import { useLearningData } from '../data/learning';
 import type { Settings } from '../data/settings';
 import ReadingModeFieldset, { DEFAULT_READING_OPTIONS, type ReadingOptions } from './ReadingControls';
 import { pieceMelody, rememberPosition } from './pieceMelody';
+import { useExerciseBack } from './focus';
 import ReadingSession from './ReadingSession';
 import { usePieces } from './usePieces';
 import { ReviewBanner, useReviewQueue, type ReviewProps } from './review';
@@ -113,6 +114,7 @@ export default function RepertoirePage({ settings, review, onReviewDone }: { set
   };
 
   const focus = !!run && !showConfig;
+  useExerciseBack(run ? () => { setRun(null); setShowConfig(false); } : null);
   const MODE_SHORT = { static: 'nota a nota', continuous: `contínuo, ${opts.bpm} bpm`, guitar: `no violão, ${opts.bpm} bpm` } as const;
 
   return (
@@ -128,6 +130,7 @@ export default function RepertoirePage({ settings, review, onReviewDone }: { set
       )}
       <ReviewBanner q={rq} naming={settings.naming} onExit={onReviewDone} />
 
+      {run && <p className="piece-title">{run.piece.title} <span className="muted">· {run.piece.composer}</span></p>}
       {focus && run && (
         <div className="focus-bar">
           <span className="focus-summary">

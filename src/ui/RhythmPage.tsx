@@ -34,6 +34,8 @@ import type { Settings } from '../data/settings';
 import RhythmStaff from './RhythmStaff';
 import { ReviewBanner, useReviewQueue, type ReviewProps } from './review';
 import type { RecognitionForce } from '../core/rhythm/rhythm';
+import { useStart } from './focus';
+import Result from './Result';
 import { MicStart } from './MicStart';
 
 /**
@@ -54,6 +56,7 @@ function logAttempt(kcId: string, correct: boolean, score: number, rtMs: number,
 }
 
 export default function RhythmPage({ settings, update, review, onReviewDone }: { settings: Settings; update: (p: Partial<Settings>) => void } & ReviewProps) {
+  const [started, begin] = useStart(!!review?.length, onReviewDone);
   const [mode, setMode] = useState<Mode>('exec');
   const [level, setLevel] = useState(1);
   const [meterStr, setMeterStr] = useState('4/4');
@@ -144,7 +147,12 @@ export default function RhythmPage({ settings, update, review, onReviewDone }: {
         )}
       </div>
 
-      {mode === 'exec' ? (
+      {!started && (
+        <div className="actions center">
+          <button type="button" className="btn-primary start-btn" onClick={begin}>Começar</button>
+        </div>
+      )}
+      {!started ? null : mode === 'exec' ? (
         <Execution
           key={`${level}-${meterStr}-${bars}-${cur ?? ''}`}
           level={level}
@@ -317,7 +325,7 @@ export function Execution({
           if (Number.isFinite(t)) taps.current.push(t);
         }}
       >
-        {phase === 'playing' ? (countIn ? 'contagem…' : 'BATA AQUI ou tecle Espaço em cada nota') : phase === 'done' ? 'Repetir (Espaço)' : 'Começar (Espaço)'}
+        {phase === 'playing' ? (countIn ? 'contagem…' : 'Bata aqui') : phase === 'done' ? 'Repetir' : 'Começar'}
       </button>
       {phase === 'idle' && (
         <p className="kbd-hint">
@@ -326,10 +334,13 @@ export function Execution({
         </p>
       )}
       {phase === 'done' && result && (
-        <div className={`feedback ${result.score >= 0.8 ? 'is-ok' : 'is-bad'}`}>
-          <p className="feedback-title">
-            {Math.round(result.score * 100)}% <span className="rt">tolerância ±{tol} ms</span>
-          </p>
+        <Result
+          ok={result.score >= 0.8}
+          title={`${result.score >= 0.8 ? '✔' : '✖'} ${Math.round(result.score * 100)}%`}
+          answer={`${result.hits.length} de ${expected.length} no tempo`}
+          onNext={next}
+          nextLabel={onNext ? 'Próximo' : 'Novo ritmo'}
+        >
           <p>
             {result.hits.length}/{expected.length} ataques no tempo · desvio mediano {result.medianAbsDevMs === null ? '–' : `${Math.round(result.medianAbsDevMs)} ms`} · {result.misses.length} omitido(s) ·{' '}
             {result.extras.length} a mais
@@ -339,12 +350,10 @@ export function Execution({
             })()}`}
           </p>
           <Timeline expected={expected} result={result} totalMs={totalMs} tol={tol} />
-          <div className="actions">
-            <button type="button" onClick={() => void start()}>Repetir (Espaço)</button>
-            <button type="button" className="btn-primary" onClick={next}>{onNext ? 'Próximo (Enter)' : 'Novo ritmo (Enter)'}</button>
-            {history.length > 1 && <span className="muted small">Nesta série: {history.map((s) => `${Math.round(s * 100)}%`).join(' · ')}</span>}
-          </div>
-        </div>
+          <p className="muted small">
+            Tolerância ±{tol} ms{history.length > 1 && ` · nesta série: ${history.map((s) => `${Math.round(s * 100)}%`).join(' · ')}`}
+          </p>
+        </Result>
       )}
     </div>
   );
@@ -508,17 +517,21 @@ function Recognition({ level, meter, force, onNext }: { level: number; meter: Me
           )}
       </div>
       {answer && (
-        <div className={`feedback ${answer === correctChoice ? 'is-ok' : 'is-bad'}`}>
-          <p className="feedback-title">{answer === correctChoice ? 'Correto' : 'Incorreto'}</p>
-          <p>
-            {q.kind === 'duration'
-              ? `${figureName(q.event)[0]!.toUpperCase()}${figureName(q.event).slice(1)}: ${beatsLabel(q.answerBeats)} tempo${q.answerBeats > 1 ? 's' : ''}.`
-              : `O compasso soma ${beatsLabel(units / per)} de ${meter.num} ${unitName}${q.complete ? '.' : ` — faltam ${beatsLabel(meter.num - units / per)}.`}${isCompound(meter) ? ` Em ${meterLabel(meter)} são ${beatsPer(meter)} tempos de semínima pontuada (= ${measureSize(meter) / 2} colcheias).` : ''}`}
-          </p>
-          <button type="button" className="btn-primary" onClick={next}>Próxima (Enter)</button>
-        </div>
+        <Result
+          ok={answer === correctChoice}
+          answer={
+            q.kind === 'duration'
+              ? `${figureName(q.event)[0]!.toUpperCase()}${figureName(q.event).slice(1)}: ${beatsLabel(q.answerBeats)} tempo${q.answerBeats > 1 ? 's' : ''}`
+              : `${beatsLabel(units / per)} de ${meter.num} ${unitName}`
+          }
+          onNext={next}
+        >
+          {q.kind === 'complete' && isCompound(meter) && (
+            <p>Em {meterLabel(meter)} são {beatsPer(meter)} tempos de semínima pontuada (= {measureSize(meter) / 2} colcheias).</p>
+          )}
+        </Result>
       )}
-      <p className="muted small">Nesta série: {score.ok}/{score.n}</p>
+      <p className="muted small extra">Nesta série: {score.ok}/{score.n}</p>
     </div>
   );
 }

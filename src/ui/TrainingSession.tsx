@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useExerciseBack } from './focus';
+import { More } from './Result';
 import { useNextAction } from './nextAction';
 import { explainQuestion, locationLabel, staffPlace } from '../core/exercise/explain';
 import { effectivePitch, evaluateStaffAnswer, type FretQuestion, type StaffAnswer } from '../core/exercise/fretQuestion';
@@ -151,6 +153,7 @@ export default function TrainingSession(props: Props) {
     if (!advance(question, results.length, results[results.length - 1])) exit(true);
   }, [advance, question, results, exit]);
   useNextAction(view && !finished ? next : null);
+  useExerciseBack(() => exit(finished));
 
   const onRendered = useCallback(() => {
     shownAt.current = performance.now();
@@ -565,22 +568,28 @@ export default function TrainingSession(props: Props) {
         </div>
 
         <aside className="train-side">
-          <div className={`feedback${view ? (view.correct ? ' is-ok' : ' is-bad') : ''}`} aria-live="polite">
+          <div className={`feedback result${view ? (view.correct ? ' is-ok' : ' is-bad') : ' extra'}`} aria-live="polite">
             {!view && <p className="muted">{isStaffQ ? 'Responda na pauta.' : 'Responda no braço.'}</p>}
             {view && (
               <>
                 {/* cabeçalho simétrico: resultado à esquerda, "Próxima" no meio (à mão), tempo à direita */}
                 <div className="feedback-title">
                   <span className="feedback-result">
-                    {view.correct ? 'Correto' : view.error === 'OUT_OF_CONSTRAINTS' ? 'Nota certa, região errada' : 'Incorreto'}
+                    {view.correct ? '✔ Certo' : view.error === 'OUT_OF_CONSTRAINTS' ? '≈ Fora da região' : '✖ Errado'}
                   </span>
                   {!finished && (
-                    <button type="button" className="btn-primary" onClick={next}>
-                      Próxima (Enter)
+                    <button type="button" className="btn-primary" title="Enter" onClick={next}>
+                      Próxima
                     </button>
                   )}
-                  <span className="rt">{secs(view.rtMs)}</span>
+                  <span className="rt extra">{secs(view.rtMs)}</span>
                 </div>
+                {question && (
+                  <p className="answer-line">
+                    <strong>{registerName(question.written, inst, settings.naming)}</strong> · {placesLabel(question.written, inst)}
+                  </p>
+                )}
+                <More>
                 {view.error && view.error !== 'OUT_OF_CONSTRAINTS' && view.error !== 'OTHER' && <p className="err-code">{ERROR_LABEL[view.error]}</p>}
                 <dl className="explain">
                   {view.explanation.map((l, i) => {
@@ -594,6 +603,7 @@ export default function TrainingSession(props: Props) {
                     );
                   })}
                 </dl>
+                </More>
               </>
             )}
           </div>
@@ -625,7 +635,7 @@ export default function TrainingSession(props: Props) {
                 <p>Nenhum erro.</p>
               )}
               <button type="button" className="btn-primary" onClick={() => exit(true)}>
-                Voltar (Enter)
+                Voltar
               </button>
             </div>
           )}
