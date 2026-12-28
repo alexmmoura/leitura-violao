@@ -154,9 +154,14 @@ legend { font-weight: 600; padding: 0 4px; }
 .staff { display: flex; flex-direction: column; align-items: center; position: relative; }
 /* "Próxima" sobre a parte de baixo da pauta (aparece só depois de responder) */
 /* só no celular deitado (ver abaixo); em pé fica a barra sob o braço */
-.staff-next { display: none; position: absolute; right: 10px; bottom: 8px; z-index: 2; gap: 8px; align-items: stretch; }
+.staff-next { display: flex; position: absolute; right: 10px; bottom: 8px; z-index: 2; gap: 8px; align-items: stretch; }
 .staff-next > * { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
 .staff-next .btn-primary { padding: 8px 20px; font-size: 1rem; }
+/* nota abaixo da pauta: o nome vai para o canto de cima */
+.staff-next.is-top { top: 8px; bottom: auto; }
+/* "Fá médio · 4 lugares" depois de responder; a caixinha e o "Próxima" só com o celular deitado */
+.staff-next > .result-badge, .staff-next > .btn-primary { display: none; }
+.note-place { display: inline-flex; align-items: center; gap: 0.35em; padding: 4px 12px; border-radius: 8px; background: var(--surface); color: var(--text); font-size: 0.9rem; white-space: nowrap; }
 /* caixinha do resultado: verde ✔, vermelha ✖ (ou ≈ região errada) */
 .result-badge { display: inline-grid; place-items: center; width: 40px; flex: none; min-height: 38px; border-radius: 8px; font-weight: 800; font-size: 1.15rem; color: #fff; }
 .result-badge.is-ok { background: var(--ok); }
@@ -759,7 +764,9 @@ fieldset { border-radius: 16px; }
   .train-stage > .acc-bar .btn-primary { padding: 5px 14px; }
   .train-stage > .acc-bar .muted { display: none; }
   /* deitado: o painel de retorno fica fora da tela; a caixinha e o "Próxima" ficam sobre a pauta */
-  .staff-next { display: flex; }
+  .staff-next.is-top { top: auto; bottom: 8px; }
+  .staff-next > .result-badge { display: inline-grid; }
+  .staff-next > .btn-primary { display: inline-block; }
 }
 
 /* --- celular (em pé ou deitado): o exercício vem primeiro; título, etapas e "Encerrar" ficam embaixo dele --- */

@@ -495,7 +495,8 @@ export default function GuidePage({ go, settings }: { go: (p: GuideTarget) => vo
           </tbody>
         </table>
         <p>
-          Depois de cada resposta o app explica o erro (ex.: “erro de oitava”, “casa vizinha”) e mostra os lugares certos. Com violão: <strong>🎤 Responder tocando no
+          Depois de cada resposta o app explica o erro (ex.: “erro de oitava”, “casa vizinha”), mostra os lugares certos e diz a região da nota: <strong>grave</strong>,{' '}
+          <strong>médio</strong>, <strong>agudo</strong> ou <strong>agudíssimo</strong> (ex.: “Sol médio · 4 lugares”). Com violão: <strong>🎤 Responder tocando no
           violão</strong> — toque a nota e o app confere.
         </p>
       </Sec>

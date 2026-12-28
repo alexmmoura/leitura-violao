@@ -6,6 +6,7 @@ import { targetOf, type NoteQuestion } from '../core/exercise/noteQuestion';
 import { classifyLocation, ERROR_LABEL, evaluateAllLocations, type ErrorCode } from '../core/exercise/validate';
 import { locationKey, locationsFor, sameLocation, soundingAt, type FretLocation, type Instrument } from '../core/instrument/instrument';
 import { fretWindow, positionLabel, type FretWindow, type PositionSpec } from '../core/instrument/position';
+import { neckCount, placesLabel, registerName } from '../core/instrument/register';
 import { keyAlterFor, type Fifths } from '../core/theory/keySignature';
 import { diatonicIndex, LETTERS, pitchName, type Alter, type Letter } from '../core/theory/pitch';
 import { db, localDay, type InputMethod, type ModuleId } from '../data/db';
@@ -19,6 +20,9 @@ import { secs } from './format';
 import Fretboard, { type Mark } from './Fretboard';
 import Staff, { type StaffNote } from './Staff';
 import { MicStart } from './MicStart';
+
+/** Abaixo da pauta (Ré4 para baixo): o nome da nota sobe para o canto de cima, sem cobrir a nota. */
+const LOW_NOTE = diatonicIndex({ letter: 'E', alter: 0, octave: 4 });
 
 /**
  * Executor de sessões de treino — usado pelo Módulo A/B (prática bidirecional)
@@ -97,7 +101,7 @@ export default function TrainingSession(props: Props) {
   const buffer = useRef<{ string: number | null; fret: string }>({ string: null, fret: '' });
   const draftRef = useRef<StaffAnswer | null>(null);
   const finished = total > 0 && results.length >= total && view !== null;
-  const opts = { naming: settings.naming, octaves: settings.octaves };
+  const opts = { naming: settings.naming };
 
   const setBuffer = (string: number | null, fret: string) => {
     buffer.current = { string, fret };
@@ -208,10 +212,10 @@ export default function TrainingSession(props: Props) {
     const rtMs = Math.round(performance.now() - shownAt.current);
     const r = evaluateStaffAnswer(question, a);
     const loc = question.location;
-    const octv = r.error === 'OCTAVE';
-    const nm = (p: typeof question.written) => `${pitchName(p, { ...opts, withOctave: octv })} (${staffPlace(p)})`;
+    const nm = (p: typeof question.written) => `${registerName(p, inst, settings.naming)} (${staffPlace(p)})`;
     const explanation = [`Pedida: ${locationLabel(loc)} → escreve-se ${nm(question.written)}.`];
     if (!r.correct) explanation.push(`Você escreveu: ${nm(r.given)}.`);
+    explanation.push(`No braço: ${neckCount(question.written, inst, settings.naming)}`);
     if (r.error === 'ENHARMONIC' && question.requireSpelling) explanation.push('Dica: nesta tonalidade a nota tem nome próprio — use a grafia da armadura.');
     else if (r.error === 'ENHARMONIC') explanation.push('Dica: use sustenido ou bemol simples; dobrados e Mi♯/Si♯/Fá♭/Dó♭ não são aceitos aqui.');
     else if (!r.correct && !question.requireSpelling && question.written.alter !== 0) explanation.push('Dica: grafias enarmônicas simples (ex.: Fá♯/Sol♭) são aceitas quando a tonalidade não define o nome.');
@@ -231,7 +235,7 @@ export default function TrainingSession(props: Props) {
     lastInput.current = 'microphone';
     const rtMs = Math.max(0, Math.round(audioTimeToPerf(n.onsetT) - shownAt.current));
     const c = classifyPitch(targetOf(question), n.midi);
-    const heardName = pitchName(preferredSpelling(n.midi + 12), opts);
+    const heardName = registerName(preferredSpelling(n.midi + 12), inst, settings.naming);
     setHeard(`${heardName} (${n.cents > 0 ? '+' : ''}${Math.round(n.cents)} cents)`);
     // a corda não é observável: só há local inequívoco se a região tiver um único lugar para a nota
     const locs = c.correct && question.valid.length === 1 ? [question.valid[0]!] : [];
@@ -478,7 +482,12 @@ export default function TrainingSession(props: Props) {
             overlay={
               view && !finished ? (
                 // só depois de responder: avança sem descer até o painel de retorno
-                <div className="staff-next">
+                <div className={`staff-next${staffNotes.some((n) => diatonicIndex(n.pitch) < LOW_NOTE) ? ' is-top' : ''}`}>
+                  {question && (
+                    <span className="note-place">
+                      <strong>{registerName(question.written, inst, settings.naming)}</strong> · {placesLabel(question.written, inst)}
+                    </span>
+                  )}
                   {badge}
                   <button type="button" className="btn-primary" tabIndex={-1} onClick={next}>
                     Próxima ›

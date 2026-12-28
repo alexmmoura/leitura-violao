@@ -1,6 +1,7 @@
 import { soundingAt, type FretLocation, type Instrument } from '../instrument/instrument';
 import { positionLabel } from '../instrument/position';
-import { diatonicIndex, pitchName, type Naming, type OctaveConvention, type SpelledPitch } from '../theory/pitch';
+import { neckCount, registerName } from '../instrument/register';
+import { diatonicIndex, pitchName, type Naming, type SpelledPitch } from '../theory/pitch';
 import { preferredSpelling } from '../theory/spelling';
 import type { NoteQuestion } from './noteQuestion';
 import type { ErrorCode } from './validate';
@@ -11,7 +12,6 @@ import type { ErrorCode } from './validate';
  */
 export interface ExplainOptions {
   readonly naming: Naming;
-  readonly octaves: OctaveConvention;
 }
 
 export function locationLabel(l: FretLocation): string {
@@ -34,9 +34,8 @@ export function staffPlace(p: SpelledPitch): string {
  * para ficar claro a que se refere cada informação.
  */
 export function explainQuestion(q: NoteQuestion, inst: Instrument, opts: ExplainOptions, answer?: FretLocation, error?: ErrorCode): string[] {
-  // a oitava só aparece quando o erro É de oitava; no resto, só atrapalha
-  const withOctave = error === 'OCTAVE';
-  const name = (p: SpelledPitch) => pitchName(p, { naming: opts.naming, octaves: opts.octaves, withOctave });
+  // em vez do número da oitava, a região: "Fá grave", "Fá médio"…
+  const name = (p: SpelledPitch) => registerName(p, inst, opts.naming);
   const short = (p: SpelledPitch) => pitchName(p, { naming: opts.naming, withOctave: false });
   const lines: string[] = [];
 
@@ -50,6 +49,8 @@ export function explainQuestion(q: NoteQuestion, inst: Instrument, opts: Explain
         : `Você marcou: ${locationLabel(answer)} → é um ${name(marked)}.`,
     );
   }
+
+  lines.push(`No braço: ${neckCount(q.written, inst, opts.naming)}`);
 
   const first = q.valid[0];
   const str = first ? inst.strings[first.string - 1] : undefined;
@@ -70,7 +71,7 @@ export function explainQuestion(q: NoteQuestion, inst: Instrument, opts: Explain
 
   if (q.alterSource === 'key') lines.push('Dica: o sustenido/bemol desta nota vem da armadura (não aparece ao lado da nota).');
   if (answer && error) {
-    if (error === 'OCTAVE') lines.push('Dica: o nome está certo, mas a oitava não — conte as linhas suplementares.');
+    if (error === 'OCTAVE') lines.push('Dica: o nome está certo, mas a região não (grave, médio, agudo) — conte as linhas suplementares.');
     if (error === 'KEY_ACCIDENTAL') lines.push('Dica: a armadura vale para todas as oitavas da nota.');
     if (error === 'OUT_OF_CONSTRAINTS') lines.push('Dica: procure o mesmo som dentro da posição.');
     if (error === 'LINE_SPACE') lines.push('Dica: confira se é linha ou espaço — errar por uma terça costuma vir de contar mal as linhas.');
