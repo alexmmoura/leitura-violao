@@ -262,7 +262,7 @@ for (const e of manifest) {
     const title = opus && !base.includes(opus) && !/\bop(us|\.)?\s*\d/i.test(base) ? `${base}, ${opus}` : base;
     const license = LICENSE[e.license] ?? e.license;
     const source = `Mutopia Project — edição ${maintainer ? `de ${maintainer}, ` : ''}${license}; ${duo ? 'parte do 1º violão do duo' : 'melodia (voz de cima)'}`;
-    add({ id: `violao-${slug(composer).slice(0, 12)}-${e.id}`, title, composer, source }, line.fifths, line.meter, line.measures, true);
+    add({ id: `violao-${slug(composer).slice(0, 12)}-${e.id}`, title, composer: title.includes('Anh. 114') ? 'Petzold (antes atribuído a Bach)' : composer, source }, line.fifths, line.meter, line.measures, true);
   } catch (err) {
     fail(`violão: ${(err as Error).message.slice(0, 40)}`);
   }

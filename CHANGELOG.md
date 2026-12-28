@@ -19,6 +19,15 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.24.0 — 28/12/2026
+
+- **"O que significa?" na correção do campo harmônico:** um botão que abre a explicação de cada grau (tônica, supertônica, mediante…), das funções (T, SD, D), dos símbolos e das cores no braço. Fica fechado até você tocar.
+- Conserto: as Ferramentas escreviam algumas notas com o nome errado. Agora cada grau tem a sua letra: Cm é C E♭ G (antes C D♯ G), C7 tem B♭, Ré menor harmônica tem C♯, F♯ maior tem E♯. O som não muda.
+- Conserto: cadência **perfeita** é V – I; com o IV ou o II antes é a **autêntica** (estavam trocadas).
+- Conserto: na Substituição de acordes, a dominante suspensa agora é mesmo 7sus4.
+- Conserto: o Minueto em Sol é de Petzold (antes atribuído a Bach), em todas as versões.
+- Guia e Teoria: frases exageradas ajustadas e uma explicação sobre a oitava (exata) e os nomes grave, médio e agudo (do app).
+
 ## 1.23.0 — 28/12/2026
 
 - **Cores no braço por região:** depois de responder, os acertos aparecem em azul (grave), verde (médio) ou amarelo (agudo), e o erro em vermelho, com uma legenda curta embaixo do braço. As regiões agora são três: o "agudíssimo" entrou no agudo.

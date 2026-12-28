@@ -1025,3 +1025,14 @@ button:is(.is-right, .is-wrong):disabled { opacity: 1; }
   .field-cell { grid-column: span 3; }
   .field-cell:nth-child(n + 5) { grid-column: span 4; }
 }
+
+/* Explicação da correção (campo harmônico): abre no "ⓘ O que significa?" */
+.help-toggle { margin: 8px auto 0; padding: 6px 12px; }
+.field-help { max-width: 560px; margin: 10px auto 0; padding-top: 10px; border-top: 1px solid var(--border); text-align: left; font-size: 0.9rem; line-height: 1.4; }
+.field-help h3 { margin: 12px 0 4px; font-size: 0.9rem; text-align: center; }
+.field-help h3:first-child { margin-top: 0; }
+.field-help dl { margin: 0; }
+.field-help .help-row { display: grid; grid-template-columns: 68px minmax(0, 1fr); gap: 8px; padding: 4px 8px; border-radius: 8px; }
+.field-help .help-row.is-target { background: var(--ok-soft); outline: 1px solid var(--ok); }
+.field-help dd { margin: 0; }
+.field-help p { margin: 8px; }

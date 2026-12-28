@@ -171,7 +171,7 @@ const TOPICS: Topic[] = [
           <tr><td>VI</td><td>menor (m7)</td></tr>
           <tr><td>VII</td><td>diminuto (m7♭5)</td></tr>
         </T>
-        <p>Em Dó: C, Dm, Em, F, G, Am, B°. Saber o campo é o primeiro passo para tirar músicas de ouvido: a grande maioria usa só esses acordes.</p>
+        <p>Em Dó: C, Dm, Em, F, G, Am, B°. Saber o campo é o primeiro passo para tirar músicas de ouvido: muitas usam só esses acordes, ou quase.</p>
       </>
     ),
   },
@@ -195,7 +195,7 @@ const TOPICS: Topic[] = [
     body: (
       <>
         <p>Cadência é o “ponto final” (ou vírgula) da harmonia.</p>
-        <p><strong>Autêntica</strong>: V → I. <strong>Perfeita</strong>: IV → V → I. <strong>Plagal</strong>: IV → I. <strong>Meia cadência</strong>: termina no V. <strong>Deceptiva</strong>: V → VI (a resolução esperada não vem).</p>
+        <p><strong>Perfeita</strong>: V → I. <strong>Autêntica</strong>: a perfeita com IV ou II antes (IV → V → I); muitos autores chamam as duas de autêntica. <strong>Plagal</strong>: IV → I. <strong>Meia cadência</strong>: termina no V. <strong>Deceptiva</strong>: V → VI (a resolução esperada não vem).</p>
         <p>O <strong>II–V–I</strong> (em Dó: Dm7 – G7 – C7M) percorre subdominante → dominante → tônica e é a base do jazz, da bossa nova e do choro.</p>
         <p>Ouça em <em>Ferramentas → Progressões e cadências</em>.</p>
       </>
@@ -254,7 +254,7 @@ const TOPICS: Topic[] = [
     body: (
       <>
         <p>A <strong>posição</strong> é a casa onde fica o dedo 1; os dedos 2, 3 e 4 ficam nas casas seguintes (um dedo por casa). A II posição cobre as casas 2 a 5.</p>
-        <p>Dentro de uma posição, sem aberturas, <strong>cada nota escrita tem um único lugar</strong>. Por isso ler por posição é rápido: não há escolha a fazer.</p>
+        <p>Dentro de uma posição, sem aberturas, <strong>cada nota escrita tem um único lugar</strong> (na posição aberta há uma exceção: o Si da corda 2 solta também está na corda 3, casa 4). Por isso ler por posição é rápido: não há escolha a fazer.</p>
         <p>As <strong>aberturas</strong> estendem o dedo 1 uma casa para trás ou o dedo 4 uma casa para frente, sem mover a mão.</p>
         <p>Estude em <em>Estudar → Treinamento por posição</em>.</p>
       </>

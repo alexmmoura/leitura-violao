@@ -212,7 +212,7 @@ export default function GuidePage({ go, settings }: { go: (p: GuideTarget) => vo
         <h3>Por que isso ajuda a ler partitura</h3>
         <p>
           No violão, a mesma nota escrita existe em vários lugares. Sem escolher uma posição, cada nota vira uma dúvida (“toco onde?”). Dentro de uma posição,{' '}
-          <strong>cada nota da pauta tem um único lugar</strong> — você lê e o dedo já sabe aonde ir, sem olhar para a mão.
+          <strong>cada nota da pauta tem um único lugar</strong> (só o Si da posição aberta tem dois) — você lê e o dedo já sabe aonde ir, sem olhar para a mão.
         </p>
         <SameNoteDemo settings={settings} />
 
@@ -260,7 +260,7 @@ export default function GuidePage({ go, settings }: { go: (p: GuideTarget) => vo
           <li>
             <p>
               <strong>Frases sem pressa.</strong> Em <Go to="reading">Leitura de partituras</Go>, mesma Região, modo <em>Estático</em>, “Só semínimas” e “Só graus
-              conjuntos”. Meta: 90% de acerto em frases novas.
+              conjuntos”. Meta: 90% de acerto em frases novas (as metas são uma sugestão do app).
             </p>
           </li>
           <li>
@@ -313,7 +313,7 @@ export default function GuidePage({ go, settings }: { go: (p: GuideTarget) => vo
             Toque as suas músicas em <Go to="scores">Minhas partituras</Go> no modo “No violão ou cantando”, com o microfone ligado.
           </li>
         </ol>
-        <p className="muted small">Regra de ouro: pouco todo dia vale mais que muito uma vez por semana. As revisões são agendadas para o dia certo.</p>
+        <p className="muted small">Regra de ouro: um pouco todo dia costuma render mais que muito uma vez por semana. As revisões são agendadas para o dia certo.</p>
       </Sec>
 
       <Sec id="g-ordem" title="Em que ordem avançar (o caminho)">
@@ -455,6 +455,7 @@ export default function GuidePage({ go, settings }: { go: (p: GuideTarget) => vo
         <p>
           Durante o exercício aparecem só ele, <strong>‹ Voltar</strong>, o som, <strong>›</strong> (avançar) e o resultado. Toque em <strong>ⓘ</strong>, no alto, para abrir as
           opções, as dicas, o microfone e o andamento da sessão; toque de novo para esconder. No braço, a cor do acerto diz a região da nota: azul é grave, verde é médio e amarelo é agudo; vermelho é erro.
+          A oitava é exata e está escrita na pauta: Fá grave e Fá médio são notas diferentes. “Grave”, “médio” e “agudo” são só os nomes que o app dá a cada oitava, sempre trocando no Mi.
         </p>
         <h3>Atalhos de teclado</h3>
         <table>

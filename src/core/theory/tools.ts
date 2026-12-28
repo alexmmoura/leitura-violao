@@ -16,6 +16,28 @@ export function noteName(pc: number, flats = false, latin = false): string {
   return latin ? LATIN[n[0]!]! + n.slice(1) : n;
 }
 
+// ---------- Grafia: cada grau tem a sua letra (Cm = C E♭ G, nunca C D♯ G) ----------
+const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+const LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
+/** Número do grau (1–7) de cada distância em semitons, quando nada mais diz qual é. */
+const DEGREE_OF = [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7];
+
+/** Nota a `semis` semitons de `root` ("B♭"), escrita com a letra do grau `degree` (1–7); negativo = para baixo. */
+export function spellFrom(root: string, semis: number, degree: number, down = false): string {
+  const li = LETTERS.indexOf(root[0]!);
+  const alterOf = (s: string) => [...s.slice(1)].reduce((n, c) => n + (c === '♯' ? 1 : c === '♭' ? -1 : 0), 0);
+  const pc = mod12(LETTER_PC[li]! + alterOf(root) + (down ? -semis : semis));
+  const l = (((li + (down ? 1 - degree : degree - 1)) % 7) + 7) % 7;
+  const alter = mod12(pc - LETTER_PC[l]! + 6) - 6;
+  return LETTERS[l]! + (alter < 0 ? '♭' : '♯').repeat(Math.abs(alter));
+}
+
+/** Notas de uma escala, bem grafadas. Com 7 notas, cada uma leva uma letra diferente. */
+export function spellScale(root: string, steps: readonly number[]): string[] {
+  const whole = steps.length === 6 && steps[1] === 2; // hexafônica: 1 2 3 ♯4 ♯5 ♭7
+  return steps.map((s, i) => spellFrom(root, s, steps.length === 7 ? i + 1 : whole ? [1, 2, 3, 4, 5, 7][i]! : DEGREE_OF[s]!));
+}
+
 // ---------- Intervalos ----------
 export interface IntervalInfo {
   readonly semitones: number;
@@ -79,6 +101,7 @@ export const CHORD_TYPES: readonly ChordType[] = [
   { suffix: '+', name: 'aumentado', steps: [0, 4, 8] },
   { suffix: 'sus2', name: 'suspenso com 2ª', steps: [0, 2, 7] },
   { suffix: 'sus4', name: 'suspenso com 4ª', steps: [0, 5, 7] },
+  { suffix: '7sus4', name: 'dominante suspenso com 4ª', steps: [0, 5, 7, 10] },
   { suffix: '6', name: 'maior com 6ª', steps: [0, 4, 7, 9] },
   { suffix: 'm6', name: 'menor com 6ª', steps: [0, 3, 7, 9] },
   { suffix: '7M', name: 'maior com 7ª maior', steps: [0, 4, 7, 11] },
@@ -99,10 +122,22 @@ export interface NamedChord {
   readonly type: ChordType;
   /** Baixo diferente da fundamental (inversão), se houver. */
   readonly bass?: number;
+  /** Nome da fundamental dentro do tom ("E♯" no VII de F♯); sem ele, o nome mais comum. */
+  readonly rootName?: string;
 }
 export const chordPcs = (c: NamedChord) => c.type.steps.map((x) => mod12(c.root + x));
-export function chordLabel(c: NamedChord, flats = false): string {
-  return `${noteName(c.root, flats)}${c.type.suffix}${c.bass !== undefined && c.bass !== c.root ? `/${noteName(c.bass, flats)}` : ''}`;
+const isMinorType = (t: ChordType) => t.steps.includes(3);
+/** Nome da fundamental: o do tom, se o acorde veio de um; senão, o mais comum (E♭, F♯m). */
+export const chordRootName = (c: NamedChord, flats = prefersFlats(c.root, isMinorType(c.type))) => c.rootName ?? noteName(c.root, flats);
+/** Notas do acorde bem grafadas, na ordem de `type.steps`. */
+export function spellChord(c: NamedChord, flats?: boolean): string[] {
+  const root = chordRootName(c, flats);
+  return c.type.steps.map((s) => spellFrom(root, s, s === 8 ? 5 : s === 9 && c.type.suffix === '°7' ? 7 : DEGREE_OF[s]!));
+}
+export function chordLabel(c: NamedChord, flats?: boolean): string {
+  const i = c.bass !== undefined && c.bass !== c.root ? chordPcs(c).indexOf(mod12(c.bass)) : -1;
+  const bass = c.bass !== undefined && c.bass !== c.root ? (i >= 0 ? spellChord(c, flats)[i]! : noteName(c.bass, flats)) : null;
+  return `${chordRootName(c, flats)}${c.type.suffix}${bass ? `/${bass}` : ''}`;
 }
 
 /** Acordes cujas notas são EXATAMENTE as dadas; o baixo (se dado) define a inversão. */
@@ -170,9 +205,10 @@ const MINOR_FIELD: readonly [number, string, string, string, HarmonicFunction, F
   [10, '♭VII', '', '7', 'D', 'meio-forte'],
 ];
 export function harmonicField(tonic: number, minor = false, tetrads = false): FieldChord[] {
-  return (minor ? MINOR_FIELD : MAJOR_FIELD).map(([step, degree, tri, tet, fn, strength]) => ({
+  const key = noteName(tonic, prefersFlats(tonic, minor));
+  return (minor ? MINOR_FIELD : MAJOR_FIELD).map(([step, degree, tri, tet, fn, strength], i) => ({
     degree,
-    chord: { root: mod12(tonic + step), type: chordType(tetrads ? tet : tri) },
+    chord: { root: mod12(tonic + step), type: chordType(tetrads ? tet : tri), rootName: spellFrom(key, step, i + 1) },
     fn,
     strength,
   }));
@@ -183,7 +219,8 @@ export function harmonicField(tonic: number, minor = false, tetrads = false): Fi
  * tônica (I), subdominante (IV) ou dominante (V).
  */
 export function substitutions(root: number, fn: HarmonicFunction): { chord: NamedChord; why: string }[] {
-  const c = (step: number, suffix: string, bassStep?: number): NamedChord => ({ root: mod12(root + step), type: chordType(suffix), ...(bassStep !== undefined ? { bass: mod12(root + bassStep) } : {}) });
+  const name = noteName(root, prefersFlats(root));
+  const c = (step: number, suffix: string, bassStep?: number): NamedChord => ({ root: mod12(root + step), rootName: spellFrom(name, step, DEGREE_OF[step]!), type: chordType(suffix), ...(bassStep !== undefined ? { bass: mod12(root + bassStep) } : {}) });
   if (fn === 'T')
     return [
       { chord: c(0, '7M'), why: 'mesma tônica com 7ª maior' },
@@ -208,7 +245,7 @@ export function substitutions(root: number, fn: HarmonicFunction): { chord: Name
   return [
     { chord: c(0, '7'), why: 'dominante com 7ª (trítono que pede resolução)' },
     { chord: c(0, '7(9)'), why: 'dominante com 9ª' },
-    { chord: c(0, 'sus4'), why: 'dominante suspensa (V7sus4)' },
+    { chord: c(0, '7sus4'), why: 'dominante suspensa (a 4ª no lugar da 3ª)' },
     { chord: c(4, 'm7(♭5)'), why: 'VIIm7(♭5) — mesmo trítono, sem a fundamental' },
     { chord: c(4, '°'), why: 'VII° — tríade diminuta da sensível' },
     { chord: c(6, '7'), why: 'SubV7 — dominante substituta (trítono em comum)' },
@@ -226,9 +263,9 @@ export interface Progression {
 export const PROGRESSIONS: readonly Progression[] = [
   { name: 'IIm – V7 – I', about: 'A cadência mais usada no jazz, na bossa e no choro.', chords: [[2, 'm', 'IIm'], [7, '7', 'V7'], [0, '', 'I']] },
   { name: 'IIm7 – V7 – I7M', about: 'O mesmo II–V–I com tétrades.', chords: [[2, 'm7', 'IIm7'], [7, '7', 'V7'], [0, '7M', 'I7M']] },
-  { name: 'V7 – I (cadência autêntica)', about: 'Tensão da dominante resolvendo na tônica.', chords: [[7, '7', 'V7'], [0, '', 'I']] },
+  { name: 'V7 – I (cadência perfeita)', about: 'Tensão da dominante resolvendo na tônica.', chords: [[7, '7', 'V7'], [0, '', 'I']] },
   { name: 'IV – I (cadência plagal)', about: 'O "amém" dos hinos: subdominante → tônica.', chords: [[5, '', 'IV'], [0, '', 'I']] },
-  { name: 'IV – V7 – I (cadência perfeita)', about: 'Subdominante, dominante e tônica: as três funções em ordem.', chords: [[5, '', 'IV'], [7, '7', 'V7'], [0, '', 'I']] },
+  { name: 'IV – V7 – I (cadência autêntica)', about: 'A perfeita com a subdominante antes: as três funções em ordem.', chords: [[5, '', 'IV'], [7, '7', 'V7'], [0, '', 'I']] },
   { name: 'V7 – VIm (cadência deceptiva)', about: 'A dominante "engana" e resolve no VI grau.', chords: [[7, '7', 'V7'], [9, 'm', 'VIm']] },
   { name: 'I – V (meia cadência)', about: 'Termina suspensa na dominante.', chords: [[0, '', 'I'], [7, '', 'V']] },
   { name: 'I – V – VIm – IV', about: 'A progressão pop mais comum.', chords: [[0, '', 'I'], [7, '', 'V'], [9, 'm', 'VIm'], [5, '', 'IV']] },
@@ -238,8 +275,11 @@ export const PROGRESSIONS: readonly Progression[] = [
   { name: 'IIm7(♭5) – V7 – Im (II–V–I menor)', about: 'Cadência para o tom menor.', chords: [[2, 'm7(♭5)', 'IIm7(♭5)'], [7, '7', 'V7'], [0, 'm', 'Im']] },
   { name: 'Im – ♭VII – ♭VI – V7 (cadência andaluza)', about: 'Descida típica do flamenco.', chords: [[0, 'm', 'Im'], [10, '', '♭VII'], [8, '', '♭VI'], [7, '7', 'V7']] },
 ];
+/** Progressão em tom menor: o grau I que aparece nela é menor. */
+export const isMinorProgression = (p: Progression) => p.chords.some(([step, suffix]) => step === 0 && suffix.startsWith('m'));
 export function progressionChords(p: Progression, tonic: number): { degree: string; chord: NamedChord }[] {
-  return p.chords.map(([step, suffix, degree]) => ({ degree, chord: { root: mod12(tonic + step), type: chordType(suffix) } }));
+  const key = noteName(tonic, prefersFlats(tonic, isMinorProgression(p)));
+  return p.chords.map(([step, suffix, degree]) => ({ degree, chord: { root: mod12(tonic + step), type: chordType(suffix), rootName: spellFrom(key, step, DEGREE_OF[step]!) } }));
 }
 
 // ---------- Ciclo das quintas ----------

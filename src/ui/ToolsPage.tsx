@@ -17,7 +17,11 @@ import {
   inversions,
   mod12,
   noteName,
+  isMinorProgression,
   prefersFlats,
+  spellChord,
+  spellFrom,
+  spellScale,
   PROGRESSIONS,
   progressionChords,
   SCALES,
@@ -139,14 +143,14 @@ interface Ctx {
   play: (c: NamedChord) => void;
 }
 
-function ChordGrid({ items, play, flats }: { items: { chord: NamedChord; sub?: string }[]; play: (c: NamedChord) => void; flats?: boolean }) {
+function ChordGrid({ items, play }: { items: { chord: NamedChord; sub?: string }[]; play: (c: NamedChord) => void }) {
   return (
     <div className="chord-grid">
       {items.map((it, i) => (
         <button key={i} type="button" className="chord-tile" onClick={() => play(it.chord)} title="Tocar o acorde">
-          <strong>{chordLabel(it.chord, flats)}</strong>
+          <strong>{chordLabel(it.chord)}</strong>
           {it.sub && <span className="muted small">{it.sub}</span>}
-          <span className="muted small">{chordPcs(it.chord).map((p) => noteName(p, flats)).join(' ')}</span>
+          <span className="muted small">{spellChord(it.chord).join(' ')}</span>
         </button>
       ))}
     </div>
@@ -191,7 +195,8 @@ function ScalesTool({ inst, fbSettings, settings }: Ctx) {
   const scale = SCALES.find((s) => s.id === id)!;
   const flats = prefersFlats(tonic, scale.steps.includes(3) && !scale.steps.includes(4));
   const pcs = scalePcs(tonic, scale);
-  const marks = useMemo(() => marksFor(inst, pcs, tonic, (pc) => (showDeg ? DEGREE_LABEL[mod12(pc - tonic)]! : noteName(pc, flats))), [inst, pcs.join(), tonic, showDeg, flats]);
+  const names = spellScale(noteName(tonic, flats), scale.steps);
+  const marks = useMemo(() => marksFor(inst, pcs, tonic, (pc) => (showDeg ? DEGREE_LABEL[mod12(pc - tonic)]! : names[pcs.indexOf(pc)]!)), [inst, pcs.join(), names.join(), tonic, showDeg]);
   const listen = () => {
     const up = [...scale.steps, 12].map((s) => 48 + tonic + s);
     void playEvents(melodic([...up, ...[...up].reverse().slice(1)], 0.32), settings.aRef);
@@ -213,7 +218,7 @@ function ScalesTool({ inst, fbSettings, settings }: Ctx) {
         <button type="button" className="pill is-on" onClick={listen}>🔊 Ouvir</button>
         <button type="button" className={`pill${showDeg ? ' is-on' : ''}`} onClick={() => setShowDeg((v) => !v)}>Mostrar graus</button>
       </div>
-      <p className="big-line">{pcs.map((p) => noteName(p, flats)).join('  ')}</p>
+      <p className="big-line">{names.join('  ')}</p>
       <p className="muted small center">Fórmula: {scale.steps.map((s) => DEGREE_LABEL[s]).join(' – ')}</p>
       <Fretboard inst={inst} settings={fbSettings} window={null} marks={marks} />
     </>
@@ -226,7 +231,11 @@ function IntervalsTool({ settings }: Ctx) {
   const [semi, setSemi] = useState(7);
   const [desc, setDesc] = useState(false);
   const flats = prefersFlats(root);
-  const target = mod12(root + (desc ? -semi : semi));
+  const rootName = noteName(root, flats);
+  const plain = noteName(mod12(root + (desc ? -semi : semi)), flats);
+  // a grafia segue o número do intervalo: 3ª menor de C é E♭, não D♯; o trítono tem os dois nomes
+  const spelled = (semi === 6 ? [4, 5] : [semi === 0 || semi === 12 ? 1 : Number(INTERVALS[semi]!.short[0])]).map((n) => spellFrom(rootName, semi, n, desc));
+  const odd = spelled.length === 1 && spelled[0]!.length > plain.length;
   const base = 55 + root;
   const hear = (s: number, mode: 'h' | 'm') => {
     const b = 55 + root;
@@ -253,7 +262,7 @@ function IntervalsTool({ settings }: Ctx) {
           </select>
         </label>
       </div>
-      <p className="result-box">{noteName(target, flats)}</p>
+      <p className="result-box">{spelled.join(' ou ')}{odd && <span className="muted"> (soa {plain})</span>}</p>
       <p className="muted small center">{semi} semitom(ns) {desc ? 'abaixo' : 'acima'} de {noteName(root, flats)}.</p>
       <div className="pill-row">
         <button type="button" className="pill is-on" onClick={() => hear(semi, 'm')}>🔊 Melódico</button>
@@ -284,12 +293,13 @@ function ChordCalcTool({ inst, fbSettings, settings }: Ctx) {
   const sorted = [...locs].sort((a, b) => soundingAt(a, inst) - soundingAt(b, inst));
   const midis = sorted.map((l) => soundingAt(l, inst) as number);
   const found = identifyChords(midis, midis[0]);
-  const flats = found[0] ? prefersFlats(found[0].root) : false;
+  const names = found[0] ? spellChord(found[0]) : [];
+  const label = (m: number) => (found[0] && names[chordPcs(found[0]).indexOf(mod12(m))]) || noteName(m);
   return (
     <>
       <Hint>Toque no braço para marcar uma nota por corda (toque de novo para tirar). O app diz qual acorde é.</Hint>
-      <Fretboard inst={inst} settings={fbSettings} window={null} marks={locs.map((loc) => ({ loc, kind: 'selected' as const, label: noteName(soundingAt(loc, inst), flats) }))} onCellClick={click} />
-      <p className="result-box">{found.length ? found.map((c) => chordLabel(c, flats)).join('  ou  ') : locs.length < 3 ? 'Marque pelo menos 3 notas diferentes' : 'Não reconheci um acorde comum com essas notas'}</p>
+      <Fretboard inst={inst} settings={fbSettings} window={null} marks={locs.map((loc) => ({ loc, kind: 'selected' as const, label: label(soundingAt(loc, inst)) }))} onCellClick={click} />
+      <p className="result-box">{found.length ? found.map((c) => chordLabel(c)).join('  ou  ') : locs.length < 3 ? 'Marque pelo menos 3 notas diferentes' : 'Não reconheci um acorde comum com essas notas'}</p>
       <div className="pill-row">
         <button type="button" className="pill is-on" disabled={!midis.length} onClick={() => void playEvents(harmonic(midis), settings.aRef)}>🔊 Ouvir</button>
         <button type="button" className="pill" onClick={() => setLocs([])}>Limpar</button>
@@ -319,7 +329,7 @@ function FieldTool({ play }: Ctx) {
       {[false, true].map((tet) => (
         <div key={String(tet)} className="panel">
           <div className="panel-title">{tet ? 'Tétrades' : 'Tríades'}</div>
-          <ChordGrid flats={flats} play={play} items={harmonicField(tonic, minor, tet).map((f) => ({ chord: f.chord, sub: `${f.degree} · ${FUNCTION_NAME[f.fn]}` }))} />
+          <ChordGrid play={play} items={harmonicField(tonic, minor, tet).map((f) => ({ chord: f.chord, sub: `${f.degree} · ${FUNCTION_NAME[f.fn]}` }))} />
         </div>
       ))}
     </>
@@ -346,7 +356,7 @@ function FunctionsTool({ play }: Ctx) {
           return (
             <button key={d} type="button" className={`chord-tile fn-${f.fn}`} onClick={() => play(f.chord)}>
               <strong>{FUNCTION_NAME[f.fn]} {f.strength}</strong>
-              <span>{d} — {chordLabel(f.chord, flats)}</span>
+              <span>{d} — {chordLabel(f.chord)}</span>
             </button>
           );
         })}
@@ -377,7 +387,7 @@ function SubstTool({ play }: Ctx) {
         </label>
       </div>
       <Hint>Toque no acorde para ouvir.</Hint>
-      <ChordGrid flats={flats} play={play} items={substitutions(root, fn).map((s) => ({ chord: s.chord, sub: s.why }))} />
+      <ChordGrid play={play} items={substitutions(root, fn).map((s) => ({ chord: s.chord, sub: s.why }))} />
     </>
   );
 }
@@ -401,7 +411,7 @@ function SimilarTool({ play }: Ctx) {
           </button>
         ))}
       </div>
-      {sel.length === 0 ? <Hint>Escolha uma ou mais notas para ver todos os acordes que as contêm.</Hint> : <ChordGrid flats={flats} play={play} items={list.map((chord) => ({ chord }))} />}
+      {sel.length === 0 ? <Hint>Escolha uma ou mais notas para ver todos os acordes que as contêm.</Hint> : <ChordGrid play={play} items={list.map((chord) => ({ chord }))} />}
     </>
   );
 }
@@ -410,8 +420,9 @@ function SimilarTool({ play }: Ctx) {
 function InversionTool({ play }: Ctx) {
   const [root, setRoot] = useState(0);
   const [suffix, setSuffix] = useState('');
-  const flats = prefersFlats(root);
   const chord: NamedChord = { root, type: chordType(suffix) };
+  const flats = prefersFlats(root, chord.type.steps.includes(3));
+  const names4 = spellChord(chord);
   const names = ['1ª inversão', '2ª inversão', '3ª inversão', '4ª inversão'];
   return (
     <>
@@ -428,7 +439,7 @@ function InversionTool({ play }: Ctx) {
       </div>
       <div className="panel">
         <div className="panel-title">Estado fundamental e inversões</div>
-        <ChordGrid flats={flats} play={play} items={[{ chord, sub: 'estado fundamental' }, ...inversions(chord).map((c, i) => ({ chord: c, sub: `${names[i]} (baixo em ${noteName(c.bass!, flats)})` }))]} />
+        <ChordGrid play={play} items={[{ chord, sub: 'estado fundamental' }, ...inversions(chord).map((c, i) => ({ chord: c, sub: `${names[i]} (baixo em ${names4[chordPcs(chord).indexOf(c.bass!)]})` }))]} />
       </div>
     </>
   );
@@ -439,7 +450,7 @@ function ProgTool({ play, settings }: Ctx) {
   const [idx, setIdx] = useState(0);
   const [tonic, setTonic] = useState(0);
   const p = PROGRESSIONS[idx]!;
-  const flats = prefersFlats(tonic, p.chords[p.chords.length - 1]![1].startsWith('m') && p.chords[p.chords.length - 1]![0] === 0);
+  const flats = prefersFlats(tonic, isMinorProgression(p));
   const chords = progressionChords(p, tonic);
   return (
     <>
@@ -457,7 +468,7 @@ function ProgTool({ play, settings }: Ctx) {
       <Hint>{p.about}</Hint>
       <div className="panel">
         <div className="panel-title">Progressão</div>
-        <ChordGrid flats={flats} play={play} items={chords.map((c) => ({ chord: c.chord, sub: c.degree }))} />
+        <ChordGrid play={play} items={chords.map((c) => ({ chord: c.chord, sub: c.degree }))} />
       </div>
       <button type="button" className="btn-primary wide-btn" onClick={() => void playEvents(chords.flatMap((c, i) => harmonic(chordMidis(c.chord), i * 1.2, 1.2)), settings.aRef)}>
         🔊 Tocar

@@ -132,7 +132,7 @@ export const PIECES: readonly Piece[] = [
   {
     id: 'minueto-sol-a',
     title: 'Minueto em Sol (BWV Anh. 114) — parte A',
-    composer: 'Petzold (atribuído a Bach)',
+    composer: 'Petzold (antes atribuído a Bach)',
     level: 2,
     fifths: 1,
     meter: m(3),
@@ -265,7 +265,7 @@ export const PIECES: readonly Piece[] = [
   {
     id: 'minueto-sol-b',
     title: 'Minueto em Sol (BWV Anh. 114) — parte B',
-    composer: 'Petzold (atribuído a Bach)',
+    composer: 'Petzold (antes atribuído a Bach)',
     level: 4,
     fifths: 1,
     meter: m(3),
@@ -302,7 +302,7 @@ export const PIECES: readonly Piece[] = [
   {
     id: 'minueto-sol-completo',
     title: 'Minueto em Sol (BWV Anh. 114) — completo',
-    composer: 'Petzold (atribuído a Bach)',
+    composer: 'Petzold (antes atribuído a Bach)',
     level: 5,
     fifths: 1,
     meter: m(3),

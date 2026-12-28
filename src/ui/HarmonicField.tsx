@@ -30,6 +30,7 @@ import { alterSymbol, letterName, type Naming, type SpelledPitch } from '../core
 import { db, localDay } from '../data/db';
 import type { Settings } from '../data/settings';
 import { preferredSpelling } from '../core/theory/spelling';
+import FieldHelp from './FieldHelp';
 import Result from './Result';
 import Fretboard, { type Mark } from './Fretboard';
 
@@ -125,6 +126,7 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
   const [choice, setChoice] = useState<string | null>(null);
   const [clicked, setClicked] = useState<FretLocation | null>(null);
   const [hint, setHint] = useState(false);
+  const [help, setHelp] = useState(false);
   const [manual, setManual] = useState<number | null>(null);
 
   useEffect(() => {
@@ -142,6 +144,7 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
     setChoice(null);
     setClicked(null);
     setHint(false);
+    setHelp(false);
   };
 
   useEffect(() => {
@@ -306,6 +309,10 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
               : chordTones(target).map((t) => `${noteLabel(t.pitch, naming)} (${t.role === '1' ? 'F' : t.role})`).join(' · ')}
           </p>
           <FieldRow q={q} naming={naming} show />
+          <button type="button" className="btn-ghost small help-toggle" aria-expanded={help} onClick={() => setHelp((h) => !h)}>
+            {help ? 'Fechar explicação' : 'ⓘ O que significa?'}
+          </button>
+          {help && <FieldHelp q={q} strings={q.type === 'tab>chord'} neck={q.type === 'find-root'} />}
         </Result>
       )}
 
@@ -324,6 +331,7 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
               setChoice(null);
               setClicked(null);
               setHint(false);
+              setHelp(false);
             }}
           >
             <option value="auto">Automático (agora: {stepLabel(FIELD_PATH[auto]!, naming)})</option>
