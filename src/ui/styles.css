@@ -1063,3 +1063,7 @@ button:is(.is-right, .is-wrong):disabled { opacity: 1; }
 .scroll-bar input[type='range'] { flex: 1; min-width: 0; height: 40px; margin: 0; touch-action: none; }
 .scroll-val { flex: none; min-width: 2ch; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .is-exercise .content:has(.scroll-bar) { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+
+.teacher-pdfs > summary { cursor: pointer; padding: 10px 0; }
+.teacher-pdfs .shelf-actions { margin-bottom: 10px; }
+.shelf-title { font-size: 1.05rem; margin: 8px 0 0; }

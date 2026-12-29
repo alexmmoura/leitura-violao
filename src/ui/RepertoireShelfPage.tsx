@@ -7,7 +7,8 @@ import { isCompound, meterLabel } from '../core/rhythm/rhythm';
 import type { ScoreDef } from '../core/score/score';
 import { keyLabel } from '../core/theory/keySignature';
 import { db } from '../data/db';
-import { addPdfs, deletePdf, listPdfs, movePdf, type PdfRecord } from '../data/pdfs';
+import { addPdfs, deletePdf, listPdfs, movePdf, saveTeacherPdfs, type PdfRecord } from '../data/pdfs';
+import { TEACHER_PDFS, teacherLevel, type TeacherPdf } from '../data/teacherPdfs';
 import type { Settings } from '../data/settings';
 import MelodyStaff, { type EventMark } from './MelodyStaff';
 import ScrollBar, { useSpeed } from './ScrollBar';
@@ -50,6 +51,7 @@ interface Item {
   readonly key: string;
   readonly title: string;
   readonly kind: string;
+  readonly level?: number | undefined;
   readonly known: boolean;
   readonly open: () => void;
   readonly move: () => Promise<unknown>;
@@ -70,6 +72,7 @@ export default function RepertoireShelfPage({ settings, onOpenScores }: { settin
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [level, setLevel] = useState<Level>(1);
+  const [mineLevel, setMineLevel] = useState(0);
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState(30);
   const input = useRef<HTMLInputElement>(null);
@@ -115,7 +118,28 @@ export default function RepertoireShelfPage({ settings, onOpenScores }: { settin
     }
   };
 
+  /** Busca no site do professor e guarda em Novo; todos de uma vez leva para Novo no fim. */
+  const saveTeacher = async (list: readonly TeacherPdf[]) => {
+    setBusy(true);
+    setMsg(null);
+    setAdding(false);
+    try {
+      const r = await saveTeacherPdfs(list, (n, total) => total > 1 && setMsg(`Guardando ${n} de ${total}…`));
+      const fail = r.failed ? `${r.failed} não ${r.failed === 1 ? 'veio' : 'vieram'}: confira a internet e toque de novo.` : '';
+      if (list.length > 1) {
+        if (r.added) pick('novo');
+        setMsg([r.added ? `${r.added} PDFs guardados em Novo.` : '', fail].filter(Boolean).join(' '));
+      } else setMsg(fail || null);
+    } catch {
+      setMsg('Não deu para guardar. Pode ser falta de espaço no aparelho.');
+    } finally {
+      setBusy(false);
+      void reload();
+    }
+  };
+
   const items = useMemo<Item[]>(() => {
+    const levels = new Map(pieces.map((p) => [appId(p), p.level]));
     const top = () => window.scrollTo(0, 0);
     const list: Item[] = [
       ...(scores ?? []).map((x): Item => {
@@ -124,6 +148,7 @@ export default function RepertoireShelfPage({ settings, onOpenScores }: { settin
           key: x.id,
           title: x.title,
           kind: fromApp ? 'do app' : 'sua partitura',
+          level: levels.get(x.id),
           known: !!x.known,
           open: () => {
             setOpen(x);
@@ -138,6 +163,7 @@ export default function RepertoireShelfPage({ settings, onOpenScores }: { settin
         key: x.id,
         title: x.title,
         kind: 'PDF',
+        level: teacherLevel(x.title),
         known: !!x.known,
         open: () => setPdf(x),
         move: () => movePdf(x.id, !x.known),
@@ -146,7 +172,7 @@ export default function RepertoireShelfPage({ settings, onOpenScores }: { settin
       })),
     ];
     return list.sort((p, r) => p.title.localeCompare(r.title, 'pt-BR', { numeric: true }));
-  }, [scores, pdfs]);
+  }, [scores, pdfs, pieces]);
 
   if (open) return <PlayView score={open} inst={inst} settings={settings} onBack={() => setOpen(null)} />;
   if (pdf)
@@ -168,7 +194,12 @@ export default function RepertoireShelfPage({ settings, onOpenScores }: { settin
   ];
   const q = plain(query.trim());
   const mine = items.filter((x) => x.known === (shelf === 'dominado'));
-  const mineShown = mine.filter((x) => plain(x.title).includes(q));
+  const mineLevels = [...new Set(mine.flatMap((x) => x.level ?? []))].sort();
+  const only = mineLevels.includes(mineLevel) ? mineLevel : 0;
+  const mineShown = mine.filter((x) => plain(x.title).includes(q) && (!only || x.level === only));
+  const savedTitles = new Set(pdfs.map((x) => x.title));
+  const list = TEACHER_PDFS.filter((p) => (q ? plain(`${p.title} violao para todos`).includes(q) : p.level === level));
+  const missing = TEACHER_PDFS.filter((p) => !savedTitles.has(p.title));
   const found = pieces.filter((p) => (q ? plain(`${p.title} ${p.composer}`).includes(q) : p.level === level));
   const saved = new Set((scores ?? []).map((x) => x.id));
   const search = (label: string) => (
@@ -227,6 +258,7 @@ export default function RepertoireShelfPage({ settings, onOpenScores }: { settin
             <div className="actions shelf-actions shelf-add">
               <button type="button" onClick={() => input.current?.click()}>PDF ou .zip</button>
               <button type="button" onClick={() => pick('app')}>Música do app</button>
+              {missing.length > 0 && <button type="button" onClick={() => void saveTeacher(missing)}>PDFs do Violão para Todos</button>}
               <button type="button" onClick={onOpenScores}>Criar ou importar</button>
             </div>
           )}
@@ -235,12 +267,22 @@ export default function RepertoireShelfPage({ settings, onOpenScores }: { settin
             <p className="muted center">{shelf === 'novo' ? 'Nada aqui ainda.' : 'Quando uma música já estiver na mão, toque em Mover e ela vem para cá.'}</p>
           )}
           {mine.length > 8 && search('Procurar')}
+          {mineLevels.length > 0 && mine.length > 8 && (
+            <div className="rep-tabs shelf-tabs" role="group" aria-label="Nível">
+              <span className="muted">Nível</span>
+              {[0, ...mineLevels].map((l) => (
+                <button key={l} type="button" aria-label={l ? `Nível ${l}` : 'Todos os níveis'} aria-pressed={only === l} className={`rep-tab${only === l ? ' is-on' : ''}`} onClick={() => setMineLevel(l)}>
+                  {l || 'Todos'}
+                </button>
+              ))}
+            </div>
+          )}
           <ul className="pdf-list">
             {mineShown.map((x) => (
               <li key={x.key}>
                 <button type="button" className="pdf-item shelf-piece" onClick={x.open}>
                   <strong>{x.title}</strong>
-                  <span className="muted small">{x.kind}</span>
+                  <span className="muted small">{x.kind}{x.level ? ` · nível ${x.level}` : ''}</span>
                 </button>
                 {edit ? (
                   <button
@@ -296,6 +338,45 @@ export default function RepertoireShelfPage({ settings, onOpenScores }: { settin
               ))}
             </div>
           )}
+          {msg && <p className="small center" role="status">{msg}</p>}
+          {list.length > 0 && (
+            <details className="teacher-pdfs" open>
+              <summary>
+                <strong>Violão para Todos</strong> <span className="muted small">{list.length} {list.length === 1 ? 'PDF' : 'PDFs'} · prof. Carlinhos Moreira</span>
+              </summary>
+              {missing.length > 1 && (
+                <div className="actions shelf-actions">
+                  <button type="button" className="btn-primary" disabled={busy} onClick={() => void saveTeacher(missing)}>
+                    {busy ? 'Guardando…' : `Guardar ${missing.length === TEACHER_PDFS.length ? 'todos' : `os ${missing.length} que faltam`} em Novo`}
+                  </button>
+                </div>
+              )}
+              <ul className="pdf-list">
+                {list.map((p) => {
+                  const has = savedTitles.has(p.title);
+                  return (
+                    <li key={p.id}>
+                      <button type="button" className="pdf-item shelf-piece" onClick={() => setPdf(pdfs.find((x) => x.title === p.title) ?? { id: p.id, title: p.title, addedAt: 0, size: 0 })}>
+                        <strong>{p.title}</strong>
+                        <span className="muted small">PDF · {p.kind}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        disabled={has || busy}
+                        aria-label={has ? `${p.title} já está no seu repertório` : `Guardar ${p.title} em Novo`}
+                        title={has ? 'Já está no seu repertório' : 'Guardar em Novo'}
+                        onClick={() => void saveTeacher([p])}
+                      >
+                        {has ? '✓' : '＋'}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          )}
+          {list.length > 0 && found.length > 0 && <h2 className="shelf-title">Músicas do app</h2>}
           <ul className="pdf-list">
             {found.slice(0, shown).map((p) => {
               const has = saved.has(appId(p));
@@ -326,7 +407,7 @@ export default function RepertoireShelfPage({ settings, onOpenScores }: { settin
               );
             })}
           </ul>
-          {found.length === 0 && <p className="muted center">Nada com esse nome.</p>}
+          {found.length === 0 && list.length === 0 && <p className="muted center">Nada com esse nome.</p>}
           {found.length > shown && (
             <div className="actions shelf-actions">
               <button type="button" className="btn-ghost" onClick={() => setShown((n) => n + 30)}>

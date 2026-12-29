@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { TEACHER_PDFS, teacherLevel } from '../data/teacherPdfs';
 import { pageScale } from './MelodyStaff';
 import { PDF_SPEED, secondsPerPage } from './ScrollBar';
 
@@ -20,5 +21,18 @@ describe('velocidade da rolagem do PDF', () => {
     expect(secondsPerPage(PDF_SPEED.min)).toBe(300);
     expect(secondsPerPage(PDF_SPEED.max)).toBeCloseTo(20);
     for (let v = PDF_SPEED.min; v < PDF_SPEED.max; v++) expect(secondsPerPage(v + 1)).toBeLessThan(secondsPerPage(v));
+  });
+});
+
+describe('PDFs do Violão para Todos', () => {
+  it('65 PDFs sem repetição, todos no nível 1 ou 2 e só com o endereço do site do professor', () => {
+    expect(TEACHER_PDFS).toHaveLength(65);
+    expect(new Set(TEACHER_PDFS.map((p) => p.url)).size).toBe(65);
+    expect(new Set(TEACHER_PDFS.map((p) => p.title)).size).toBe(65);
+    for (const p of TEACHER_PDFS) {
+      expect(p.url).toMatch(/^https:\/\/www\.violaoparatodos\.com\.br\/_files\/ugd\/2fb967_[a-f0-9]{32}\.pdf$/);
+      expect([1, 2]).toContain(p.level);
+    }
+    expect(teacherLevel('Romance de Amor')).toBe(2);
   });
 });

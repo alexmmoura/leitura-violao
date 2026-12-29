@@ -36,7 +36,8 @@ vivo. Só existe no desenvolvimento; não vai para o site.
   pelo workflow `transcricao.yml` (secrets `MODAL_TOKEN_ID`/`MODAL_TOKEN_SECRET`). Endereço e
   chave do serviço ficam só no aparelho (localStorage, fora do backup). Contas: `transcricao/LEIA-ME.md`.
   **PDFs do aluno** (`src/data/pdfs.ts`, leitor `PdfView.tsx` com pdf.js): banco à parte, só no
-  aparelho, fora do backup. Os PDFs do professor nunca entram no repositório (é público).
+  aparelho, fora do backup. Os PDFs do professor nunca entram no repositório (é público): `src/data/teacherPdfs.ts` só lista os
+  endereços e o aparelho busca direto do site dele.
   Sem link do YouTube (regras do YouTube e bloqueios): só arquivo ou "Compartilhar → Claves".
 - Só enviar (`git push`) ou criar etiqueta com o OK do usuário.
 - `claves-v2.ico` nunca entra em commit (está no `.gitignore`).

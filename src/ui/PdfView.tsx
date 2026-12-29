@@ -77,7 +77,9 @@ export default function PdfView({ pdf, onBack }: { pdf: PdfRecord; onBack: () =>
         setRatio(first.height / first.width);
         setDoc(d);
       } catch {
-        if (!dead) setError('Não consegui abrir este PDF. Ele pode estar protegido por senha ou com defeito.');
+        if (!dead) setError(
+            pdf.id.startsWith('vpt-') ? 'Não consegui buscar este PDF. Confira a internet e abra de novo.' : 'Não consegui abrir este PDF. Ele pode estar protegido por senha ou com defeito.',
+          );
       }
     })();
     return () => {

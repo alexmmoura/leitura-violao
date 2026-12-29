@@ -630,6 +630,7 @@ export default function GuidePage({ go, settings }: { go: (p: GuideTarget) => vo
           <li>
             <strong>📄 Importar arquivo MusicXML</strong> → escolha o arquivo → confira a pré-visualização e os avisos → Salvar.
           </li>
+          <li>Os PDFs gratuitos do <strong>Violão para Todos</strong> estão em <strong>Repertório → Músicas do app</strong>, níveis 1 e 2: “Guardar todos em Novo” deixa todos no aparelho, para abrir sem internet.</li>
           <li>Tem a partitura só em PDF? Guarde em <strong>Repertório → ＋ Adicionar → PDF ou .zip</strong> para ler e tocar junto (o app não confere as notas de um PDF). O app usa a primeira parte e a voz principal; acordes viram a nota mais aguda; a digitação da tablatura do arquivo é aproveitada. Quiálteras (tercinas) ainda não são aceitas.</li>
         </ol>
         <h3>Praticar</h3>

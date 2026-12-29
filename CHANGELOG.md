@@ -19,6 +19,11 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.28.0 — 29/12/2026
+
+- **PDFs do Violão para Todos no Repertório:** 65 PDFs gratuitos do prof. Carlinhos Moreira, separados em nível 1 e 2, em Músicas do app. Toque para abrir, ou "Guardar todos em Novo" para ter sem internet. O app busca cada um direto do site do professor.
+- **Novo e Dominado** agora mostram o nível e filtram por ele.
+
 ## 1.27.0 — 29/12/2026
 
 - **Barrinha de velocidade no Repertório:** fica embaixo da música, com Rolar/Pausar e a velocidade para deslizar, mesmo com a tela andando. Cada música lembra a sua.

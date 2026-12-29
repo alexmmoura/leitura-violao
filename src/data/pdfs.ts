@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { pdfsFromZip } from './scoreFiles';
+import { TEACHER_PDFS, type TeacherPdf } from './teacherPdfs';
 
 /**
  * PDFs do aluno (partituras e apostilas), guardados só neste aparelho. Ficam num banco à parte:
@@ -35,7 +36,46 @@ export async function listPdfs(): Promise<PdfRecord[]> {
   const all = await pdfDb.info.toArray();
   return all.sort((a, b) => a.title.localeCompare(b.title, 'pt-BR', { numeric: true }));
 }
-export const pdfData = async (id: string): Promise<ArrayBuffer | undefined> => (await pdfDb.files.get(id))?.data;
+/** O arquivo guardado; um PDF do Violão para Todos ainda não guardado vem direto do site. */
+export async function pdfData(id: string): Promise<ArrayBuffer | undefined> {
+  const saved = (await pdfDb.files.get(id))?.data;
+  if (saved) return saved;
+  const t = TEACHER_PDFS.find((p) => p.id === id);
+  return t && fetchTeacher(t);
+}
+async function fetchTeacher(p: TeacherPdf): Promise<ArrayBuffer> {
+  const r = await fetch(p.url);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const data = await r.arrayBuffer();
+  if (!isPdf(new Uint8Array(data))) throw new Error('não é PDF');
+  return data;
+}
+/** Guarda PDFs do Violão para Todos em "Novo" (os que já estão aqui, pelo nome, são pulados). */
+export async function saveTeacherPdfs(list: readonly TeacherPdf[], onStep?: (done: number, total: number) => void): Promise<{ added: number; failed: number }> {
+  const have = new Set((await pdfDb.info.toArray()).map((p) => p.title));
+  const todo = list.filter((p) => !have.has(p.title));
+  let added = 0;
+  let failed = 0;
+  const queue = [...todo];
+  const work = async () => {
+    for (let p = queue.shift(); p; p = queue.shift()) {
+      const { id, title } = p;
+      try {
+        const data = await fetchTeacher(p);
+        await pdfDb.transaction('rw', pdfDb.info, pdfDb.files, async () => {
+          await pdfDb.info.put({ id, title, addedAt: Date.now(), size: data.byteLength });
+          await pdfDb.files.put({ id, data });
+        });
+        added++;
+      } catch {
+        failed++;
+      }
+      onStep?.(added + failed, todo.length);
+    }
+  };
+  await Promise.all([work(), work(), work(), work()]);
+  return { added, failed };
+}
 export const movePdf = (id: string, known: boolean) => pdfDb.info.update(id, { known });
 export async function deletePdf(id: string): Promise<void> {
   await pdfDb.transaction('rw', pdfDb.info, pdfDb.files, async () => {
