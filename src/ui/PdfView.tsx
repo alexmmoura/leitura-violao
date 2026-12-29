@@ -3,6 +3,7 @@ import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from 'pdfjs-d
 import PdfWorker from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker';
 import { pdfData, type PdfRecord } from '../data/pdfs';
 import { useExercise, useExerciseBack } from './focus';
+import ScrollBar, { PDF_SPEED, secondsPerPage, useAutoScroll, useSpeed } from './ScrollBar';
 
 /** Leitor de PDF para tocar junto: tela limpa, páginas uma embaixo da outra e zoom. */
 const ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3];
@@ -57,6 +58,8 @@ export default function PdfView({ pdf, onBack }: { pdf: PdfRecord; onBack: () =>
   const [zoom, setZoom] = useState(0);
   const [width, setWidth] = useState(0);
   const box = useRef<HTMLDivElement>(null);
+  const [speed, setSpeed] = useSpeed(pdf.id, PDF_SPEED.first);
+  const [rolling, setRolling] = useAutoScroll((width * ZOOMS[zoom]! * ratio) / secondsPerPage(speed));
   useExercise();
   useExerciseBack(onBack);
 
@@ -123,6 +126,7 @@ export default function PdfView({ pdf, onBack }: { pdf: PdfRecord; onBack: () =>
       <div ref={box} className="pdf-pages">
         {doc && width > 0 && Array.from({ length: doc.numPages }, (_, i) => <Page key={i} doc={doc} n={i + 1} width={Math.round(width * ZOOMS[zoom]!)} ratio={ratio} />)}
       </div>
+      {doc && <ScrollBar on={rolling} onToggle={() => setRolling(!rolling)} value={speed} min={PDF_SPEED.min} max={PDF_SPEED.max} text={String(speed)} onChange={setSpeed} />}
     </div>
   );
 }

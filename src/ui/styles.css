@@ -1055,3 +1055,11 @@ button:is(.is-right, .is-wrong):disabled { opacity: 1; }
 .pdf-bar strong { flex: 1; }
 .pdf-bar .actions { flex: none; width: auto; flex-wrap: nowrap; }
 .play-view .vf-stavebarline rect[width="1"] { width: 1.6px; }
+
+/* barra de rolagem da tela de tocar: sempre ao alcance do polegar */
+.scroll-bar { position: fixed; z-index: 15; left: 50%; transform: translateX(-50%); bottom: calc(8px + env(safe-area-inset-bottom)); width: min(460px, calc(100vw - 24px)); display: flex; align-items: center; gap: 12px; padding: 6px 14px 6px 6px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); box-shadow: 0 4px 16px rgb(0 0 0 / 0.25); }
+.scroll-bar button { flex: none; width: auto; min-height: 40px; border-radius: 999px; }
+.scroll-bar .scroll-go { min-width: 88px; }
+.scroll-bar input[type='range'] { flex: 1; min-width: 0; height: 40px; margin: 0; touch-action: none; }
+.scroll-val { flex: none; min-width: 2ch; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.is-exercise .content:has(.scroll-bar) { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }

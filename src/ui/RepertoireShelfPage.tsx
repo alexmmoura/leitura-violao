@@ -10,6 +10,7 @@ import { db } from '../data/db';
 import { addPdfs, deletePdf, listPdfs, movePdf, type PdfRecord } from '../data/pdfs';
 import type { Settings } from '../data/settings';
 import MelodyStaff, { type EventMark } from './MelodyStaff';
+import ScrollBar, { useSpeed } from './ScrollBar';
 import { useExercise, useExerciseBack } from './focus';
 import { usePreview } from './scorePreview';
 import { usePieces } from './usePieces';
@@ -368,37 +369,53 @@ function useWakeLock() {
 
 function PlayView({ score, inst, settings, onBack }: { score: ScoreDef; inst: Instrument; settings: Settings; onBack: () => void }) {
   const { melody, error } = usePreview(score, inst);
-  const [bpm, setBpm] = useState(72);
+  const [bpm, setBpm] = useSpeed(score.id, 72);
   const [cur, setCur] = useState<number | null>(null);
-  const raf = useRef(0);
+  /** Rolando em silêncio, tocando com som, ou parado (guarda o lugar em `pos`). */
+  const [mode, setMode] = useState<'roll' | 'sound' | null>(null);
   const [zoom, setZoom] = useState(1);
   useWakeLock();
   useExercise();
   useExerciseBack(onBack);
 
+  const raf = useRef(0);
   const run = useRef(0);
-  const stop = () => {
+  const pos = useRef(0);
+  const unitSec = 60 / (bpm * (isCompound(score.meter) ? 1.5 : 1)) / 4;
+  const unitNow = useRef(unitSec);
+  unitNow.current = unitSec;
+  const halt = () => {
     run.current++;
     cancelAnimationFrame(raf.current);
     stopPlayback();
-    setCur(null);
   };
-  useEffect(() => stop, []);
+  const pause = () => {
+    halt();
+    setMode(null);
+  };
+  const restart = () => {
+    pause();
+    pos.current = 0;
+    setCur(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  useEffect(() => halt, []);
 
-  /** Toca a música, ou só acompanha em silêncio (a partitura anda sozinha no andamento). */
-  const play = (m: Melody, silent = false) => {
-    stop();
-    const unitSec = 60 / (bpm * (isCompound(score.meter) ? 1.5 : 1)) / 4;
+  /** Toca a música, ou só acompanha em silêncio (a partitura anda sozinha), de onde parou. */
+  const play = (m: Melody, silent: boolean) => {
+    halt();
+    setMode(silent ? 'roll' : 'sound');
+    const from = pos.current;
     const ev: PlayEvent[] = [];
     let chordFrom = 0;
     for (const e of m.events) {
-      if (e.rest || e.sounding === null) continue;
+      if (e.rest || e.sounding === null || e.onsetUnits < from) continue;
       if (e.tiedFromPrev) {
         // ligadura: as notas que começaram antes continuam soando
         for (let j = chordFrom; j < ev.length; j++) ev[j] = { ...ev[j]!, dur: ev[j]!.dur + e.units * unitSec };
         continue;
       }
-      const at = e.onsetUnits * unitSec;
+      const at = (e.onsetUnits - from) * unitSec;
       const dur = e.units * unitSec;
       // acorde: um leve arpejo de baixo para cima, como na mão
       const extra = [...(e.extra ?? [])].reverse();
@@ -406,25 +423,40 @@ function PlayView({ score, inst, settings, onBack }: { score: ScoreDef; inst: In
       extra.forEach((x, k) => ev.push({ midi: x.sounding, at: at + k * 0.012, dur }));
       ev.push({ midi: e.sounding, at: at + extra.length * 0.012, dur });
     }
-    const id = ++run.current;
+    const id = run.current;
     void (silent ? Promise.resolve() : playEvents(ev, settings.aRef)).then(() => {
       if (id !== run.current) return; // parou antes de começar
-      const t0 = performance.now();
+      let last = performance.now();
       const end = m.events.length ? m.events[m.events.length - 1]!.onsetUnits + m.events[m.events.length - 1]!.units : 0;
       const tick = () => {
-        const u = (performance.now() - t0) / 1000 / unitSec;
-        if (u >= end) {
+        const now = performance.now();
+        // a velocidade pode mudar no meio: soma só o pedacinho que passou
+        pos.current += (now - last) / 1000 / unitNow.current;
+        last = now;
+        if (pos.current >= end) {
+          pos.current = 0;
           setCur(null);
+          setMode(null);
           return;
         }
         let i = 0;
-        while (i + 1 < m.events.length && m.events[i + 1]!.onsetUnits <= u) i++;
+        while (i + 1 < m.events.length && m.events[i + 1]!.onsetUnits <= pos.current) i++;
         setCur(i);
         raf.current = requestAnimationFrame(tick);
       };
       tick();
     });
   };
+  // com som, a velocidade nova só vale recomeçando o áudio do lugar onde está
+  const firstBpm = useRef(bpm);
+  useEffect(() => {
+    if (firstBpm.current === bpm) return;
+    firstBpm.current = bpm;
+    if (mode !== 'sound' || !melody) return;
+    const t = setTimeout(() => play(melody, false), 250);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bpm]);
 
   const marks = useMemo(() => (cur === null ? undefined : new Map<number, EventMark>([[cur, 'current']])), [cur]);
 
@@ -434,14 +466,9 @@ function PlayView({ score, inst, settings, onBack }: { score: ScoreDef; inst: In
         <strong>{score.title}</strong>
         {melody && (
           <div className="actions">
-            {cur !== null ? (
-              <button type="button" onClick={stop}>■ Parar</button>
-            ) : (
-              <>
-                <button type="button" title="Toca a música e marca a nota da vez" onClick={() => play(melody)}>Ouvir</button>
-                <button type="button" title="Sem som: a partitura anda sozinha no andamento" onClick={() => play(melody, true)}>Rolar</button>
-              </>
-            )}
+            <button type="button" title="Toca a música e marca a nota da vez" onClick={() => (mode === 'sound' ? pause() : play(melody, false))}>
+              {mode === 'sound' ? 'Parar som' : 'Ouvir'}
+            </button>
           </div>
         )}
       </div>
@@ -451,15 +478,21 @@ function PlayView({ score, inst, settings, onBack }: { score: ScoreDef; inst: In
           <MelodyStaff melody={melody} label={score.title} fit page={{ zoom }} showTab showChords marks={marks} />
           <div className="extra actions play-controls">
             <span className="muted small">{meterLabel(score.meter)} · {keyLabel(score.fifths)}</span>
-            <label className="small">
-              Andamento {bpm} bpm{' '}
-              <input type="range" min={40} max={160} step={4} value={bpm} onChange={(e) => setBpm(Number(e.target.value))} aria-label="Andamento" />
-            </label>
             <span className="small">Tamanho</span>
             <button type="button" aria-label="Diminuir a partitura" disabled={zoom <= 0.8} onClick={() => setZoom((z) => z / 1.15)}>−</button>
             <button type="button" aria-label="Aumentar a partitura" disabled={zoom >= 1.9} onClick={() => setZoom((z) => z * 1.15)}>＋</button>
           </div>
-          <p className="extra muted small center">Ouvir toca a música; Rolar anda sozinho, sem som, para você tocar junto. A tela fica acesa.</p>
+          <p className="extra muted small center">Rolar anda sozinho, sem som, para você tocar junto; a barrinha muda a velocidade. Ouvir toca a música. A tela fica acesa.</p>
+          <ScrollBar
+            on={mode !== null}
+            onToggle={() => (mode ? pause() : play(melody, true))}
+            value={bpm}
+            min={20}
+            max={160}
+            text={`${bpm} bpm`}
+            onChange={setBpm}
+            onRestart={mode === null && cur !== null ? restart : undefined}
+          />
         </>
       )}
     </section>

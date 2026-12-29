@@ -92,7 +92,7 @@ export default function MelodyStaff({ melody, marks, showFingering = false, show
       if (zoom === undefined) return setPerLine(perLineAt(el.clientWidth, FIT_SCALE, PER_LINE, mw));
       const cs = getComputedStyle(el);
       const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      const h = window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 30;
+      const h = window.innerHeight - (el.getBoundingClientRect().top + window.scrollY) - 76; // 76: a barra de rolagem embaixo
       const s = pageScale(total, LINE_H + (showTab ? TAB_H : 0), w, h, mw) * zoom;
       setScale(s);
       setPerLine(perLineAt(w, s, PAGE_PER_LINE, mw));

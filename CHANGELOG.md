@@ -19,6 +19,12 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.27.0 — 29/12/2026
+
+- **Barrinha de velocidade no Repertório:** fica embaixo da música, com Rolar/Pausar e a velocidade para deslizar, mesmo com a tela andando. Cada música lembra a sua.
+- **PDFs também rolam sozinhos**, sem parar, na velocidade da barrinha.
+- Pausar guarda o lugar: "Rolar" continua de onde parou, e ⏮ volta ao começo.
+
 ## 1.26.0 — 28/12/2026
 
 - **Repertório é o lugar de só tocar**, sem responder nada. Suas músicas ficam em **Novo** ou **Dominado**, e o botão **Mover** passa de uma para a outra quantas vezes quiser.
