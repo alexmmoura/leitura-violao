@@ -71,7 +71,7 @@ export default function RepertoirePage({ settings, review, onReviewDone }: { set
   const [error, setError] = useState<string | null>(null);
   const [showConfig, setShowConfig] = useState(false);
   const rq = useReviewQueue(review);
-  const { pieces: all } = usePieces();
+  const { pieces: all, ready } = usePieces();
   /** Obras que já apareceram nesta prática (tocadas ou puladas): não voltam em seguida. */
   const shownPieces = useRef<string[]>([]);
   const [listLevel, setListLevel] = useState<Level | null>(null);
@@ -113,13 +113,22 @@ export default function RepertoirePage({ settings, review, onReviewDone }: { set
     if (pick) play(pick.piece, pick.reason);
   };
 
+  // revisão: a obra abre sozinha, sem parar na tela de opções
+  useEffect(() => {
+    if (!rq.current || run) return;
+    const p = pieceById(rq.current.slice('repertorio:'.length), all);
+    if (p) play(p, 'review');
+    else if (ready) rq.advance();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rq.current, all, ready]);
+
   const focus = !!run && !showConfig;
-  useExerciseBack(run ? () => { setRun(null); setShowConfig(false); } : null);
+  useExerciseBack(run ? rq.active && onReviewDone ? onReviewDone : () => { setRun(null); setShowConfig(false); } : null);
   const MODE_SHORT = { static: 'nota a nota', continuous: `contínuo, ${opts.bpm} bpm`, guitar: `no violão, ${opts.bpm} bpm` } as const;
 
   return (
     <section className="page repertoire">
-      {!focus && (
+      {!focus && !(rq.active && !run) && (
         <header className="page-head">
           <h1>Obras clássicas</h1>
           <HelpText>
@@ -142,7 +151,7 @@ export default function RepertoirePage({ settings, review, onReviewDone }: { set
         </div>
       )}
 
-      {!focus && (
+      {!focus && !(rq.active && !run) && (
         <>
           <div className="config-grid">
             <fieldset>
@@ -183,7 +192,7 @@ export default function RepertoirePage({ settings, review, onReviewDone }: { set
           </div>
         </>
       )}
-      {error && <p className="warn">{error}</p>}
+      {error && <p className="warn">{error} {rq.active && <button type="button" onClick={() => { setError(null); rq.advance(); }}>Próxima</button>}</p>}
 
       {run && (
         <ReadingSession
@@ -209,7 +218,7 @@ export default function RepertoirePage({ settings, review, onReviewDone }: { set
         />
       )}
 
-      {!focus && (
+      {!focus && !(rq.active && !run) && (
         <div className="rep-list">
           <div className="rep-tabs" role="tablist" aria-label="Obras por nível">
             {LEVELS.map((l) => (

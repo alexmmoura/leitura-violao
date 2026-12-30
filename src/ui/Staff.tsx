@@ -35,6 +35,8 @@ interface Props {
   overlay?: ReactNode;
   /** Mostra sempre a faixa toda (Mi3–Si6), sem ampliar — ex.: questão de escrever na pauta. */
   fullRange?: boolean;
+  /** Quadro mais alto em pé (acorde com muitas notas empilhadas). */
+  tall?: boolean;
 }
 
 const fontsReady = VexFlow.loadFonts('Bravura', 'Academico').catch(() => undefined);
@@ -59,13 +61,13 @@ const LANDSCAPE = '(orientation: landscape) and (max-height: 520px)';
  * Tamanho do quadro da pauta (px). A altura é fixa para a tela; o que muda de uma
  * questão para outra é a ampliação do desenho dentro dele — assim nada "pula".
  */
-function boxOf(el: HTMLElement, pickable: boolean): { w: number; h: number } | null {
+function boxOf(el: HTMLElement, pickable: boolean, tall: boolean): { w: number; h: number } | null {
   const cs = getComputedStyle(el);
   const w = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
   if (!(w > 0)) return null;
   const landscape = !!window.matchMedia?.(LANDSCAPE).matches && !!el.closest('.train-stage');
   // pauta para escrever: quadro mais alto, para cada linha/espaço ficar maior sob o dedo
-  const ratio = pickable ? PICK_RATIO : (FULL_BOTTOM - FULL_TOP) / WIDTH;
+  const ratio = pickable ? PICK_RATIO : tall ? 0.8 : (FULL_BOTTOM - FULL_TOP) / WIDTH;
   const h = landscape
     ? Math.max(120, window.innerHeight - 236)
     : Math.round(pickable ? Math.min(w * ratio, Math.max(200, window.innerHeight * 0.42)) : w * ratio);
@@ -91,7 +93,7 @@ function boldLedger(sn: StaveNote, color: string): void {
   sn.setLedgerLineStyle({ strokeStyle: color, lineWidth: 2.2 });
 }
 
-export default function Staff({ fifths, notes, onRendered, onPick, chord = false, label, overlay, fullRange = false }: Props) {
+export default function Staff({ fifths, notes, onRendered, onPick, chord = false, label, overlay, fullRange = false, tall = false }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
@@ -171,7 +173,7 @@ export default function Staff({ fifths, notes, onRendered, onPick, chord = false
 
         let { svg, stave } = draw(WIDTH, HEIGHT);
         let view = { y: FULL_TOP, w: WIDTH, h: FULL_BOTTOM - FULL_TOP };
-        const box = svg ? boxOf(el, pickable) : null;
+        const box = svg ? boxOf(el, pickable, tall) : null;
         if (svg && box) {
           // altura que o desenho usa de fato: a clave (com o "8" embaixo) e cada nota com
           // suas linhas suplementares e acidente; depois, a maior ampliação que cabe no quadro
@@ -243,7 +245,7 @@ export default function Staff({ fifths, notes, onRendered, onPick, chord = false
     return () => {
       cancelled = true;
     };
-  }, [fifths, notes, onRendered, label, pickable, chord, screen, full]);
+  }, [fifths, notes, onRendered, label, pickable, chord, screen, full, tall]);
 
   // ---- escolher a nota tocando/arrastando dentro da pauta ----
   const svgPoint = (clientY: number) => {

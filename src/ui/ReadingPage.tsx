@@ -59,6 +59,8 @@ export default function ReadingPage({ settings, review, onReviewDone, presetSing
 
   // revisão: cada item é um MATERIAL ("leitura:<chave>"); a frase lida é sempre nova
   const rq = useReviewQueue(review);
+  /** Item da revisão já configurado: a frase começa sozinha, sem parar na tela de opções. */
+  const [readyFor, setReadyFor] = useState<string | null>(null);
   useEffect(() => {
     if (!rq.current) return;
     const c = parseMaterialKey(rq.current.slice('leitura:'.length));
@@ -72,6 +74,7 @@ export default function ReadingPage({ settings, review, onReviewDone, presetSing
     setMaxLeap(c.maxLeap);
     setChromatic(c.chromatic);
     setRun(null);
+    setReadyFor(rq.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rq.current]);
 
@@ -133,6 +136,11 @@ export default function ReadingPage({ settings, review, onReviewDone, presetSing
     }
   };
 
+  useEffect(() => {
+    if (readyFor && readyFor === rq.current && !run) start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readyFor]);
+
   const specs = regionSpecs(region);
   const span = (s: PositionSpec) => (s.kind === 'fixed' ? `casas ${s.position}–${s.position + 3}` : '');
   const regionHint =
@@ -144,7 +152,7 @@ export default function ReadingPage({ settings, review, onReviewDone, presetSing
           ? `Começa com a mão na ${roman(specs.region.position)} posição (${span(specs.region)}) e muda para a ${roman(specs.shiftTo.position)} (${span(specs.shiftTo)}) durante a frase.`
           : `Dedo 1 (indicador) na casa ${specs.region.position}: a mão fica parada e você usa só as ${span(specs.region)}, um dedo por casa.`;
   const focus = !!run && !showConfig;
-  useExerciseBack(run ? () => { setRun(null); setShowConfig(false); } : null);
+  useExerciseBack(run ? rq.active && onReviewDone ? onReviewDone : () => { setRun(null); setShowConfig(false); } : null);
   const MODE_SHORT = { static: 'nota a nota', continuous: `contínuo, ${opts.bpm} bpm`, guitar: `no violão, ${opts.bpm} bpm` } as const;
 
   return (
@@ -156,7 +164,7 @@ export default function ReadingPage({ settings, review, onReviewDone, presetSing
         </header>
       )}
       <ReviewBanner q={rq} naming={settings.naming} onExit={onReviewDone} />
-      {rq.active && !run && <p className="small">Material da revisão já configurado abaixo — escolha o modo e clique em <strong>Começar</strong>.</p>}
+      {rq.active && !run && error && <p className="small">Não consegui montar a frase desta revisão. <button type="button" onClick={() => { setError(null); rq.advance(); }}>Próxima</button></p>}
 
       {focus && (
         <div className="focus-bar">
@@ -169,7 +177,7 @@ export default function ReadingPage({ settings, review, onReviewDone, presetSing
         </div>
       )}
 
-      {!focus && (
+      {!focus && !(rq.active && !run) && (
       <>
       <div className="config-grid">
         <fieldset>

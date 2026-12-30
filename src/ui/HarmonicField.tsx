@@ -10,7 +10,9 @@ import {
   fieldVoicing,
   FUNCTION_LABEL,
   FUNCTION_OF,
+  isReading,
   isRootAt,
+  keyFifths,
   degreeName,
   keyName,
   makeFieldQuestion,
@@ -20,18 +22,22 @@ import {
   stepLabel,
   stepScore,
   voicingRoles,
+  writtenVoicing,
   FIELD_PASS,
   type FieldAttempt,
   type FieldQuestion,
 } from '../core/harmony/field';
 import { soundingAt, type FretLocation, type Instrument } from '../core/instrument/instrument';
 import { chordSymbol, chordTones, type Chord } from '../core/theory/chords';
+import { displayedAccidental } from '../core/theory/accidentals';
 import { alterSymbol, letterName, type Naming, type SpelledPitch } from '../core/theory/pitch';
 import { db, localDay } from '../data/db';
 import type { Settings } from '../data/settings';
 import { preferredSpelling } from '../core/theory/spelling';
 import FieldHelp from './FieldHelp';
+import ChordBox from './ChordBox';
 import Result from './Result';
+import Staff, { type StaffNote } from './Staff';
 import Fretboard, { type Mark } from './Fretboard';
 
 /**
@@ -153,6 +159,11 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
   }, [attempts]);
 
   const voicing = useMemo(() => (q ? (q.voicing.length ? q.voicing : fieldVoicing(q.target.chord, inst, createRng(1))) : []), [q, inst]);
+  const written = useMemo<StaffNote[]>(() => {
+    if (q?.type !== 'staff>chord') return [];
+    const fifths = keyFifths(q.step.key);
+    return writtenVoicing(q.voicing, q.target.chord, inst).map((pitch) => ({ pitch, accidental: displayedAccidental(pitch.letter, pitch.alter, fifths) }));
+  }, [q, inst]);
   const play = () => void playEvents(harmonic(voicing.map((l) => soundingAt(l, inst)).sort((a, b) => a - b)), settings.aRef);
 
   const goNextRef = useRef<() => void>(() => undefined);
@@ -204,8 +215,8 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
     prompt = <>Tom de <strong>{key}</strong>: qual acorde é o grau <strong>{roman}</strong>?</>;
   else if (q.type === 'chord>degree')
     prompt = <>Tom de <strong>{key}</strong>: o acorde <strong>{sym(target)}</strong> é qual grau?</>;
-  else if (q.type === 'tab>chord')
-    prompt = <>Esta tablatura é um acorde do campo de <strong>{key}</strong>. Qual?</>;
+  else if (isReading(q.type))
+    prompt = <>Que acorde do campo de <strong>{key}</strong> é este?</>;
   else prompt = <>Tom de <strong>{key}</strong>: toque a <strong>fundamental</strong> do grau <strong>{roman}</strong>.</>;
 
   const marks: Mark[] =
@@ -235,10 +246,16 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
 
       <p className="prompt field-prompt"><span>{prompt}</span></p>
 
-      {q.type === 'tab>chord' && (
+      {isReading(q.type) && (
         <div className="field-tab">
-          <MiniTab voicing={q.voicing} inst={inst} />
-          <button type="button" className="btn-ghost" onClick={play}>🔊 Ouvir</button>
+          {q.type === 'tab>chord' ? <MiniTab voicing={q.voicing} inst={inst} /> : <Staff fifths={keyFifths(step.key)} notes={written} chord tall label="Acorde no pentagrama" />}
+          <div className="field-side">
+            <button type="button" className="btn-ghost" aria-label="Ouvir o acorde" title="Ouvir o acorde" onClick={play}>🔊</button>
+            {!answered && (
+              <button type="button" className="btn-ghost" aria-label="Dica: desenho do acorde" title="Dica: desenho do acorde (a resposta não conta para passar de tom)" aria-pressed={hint} onClick={() => setHint((h) => !h)}>💡</button>
+            )}
+          </div>
+          {(hint || (answered && q.type === 'staff>chord')) && <ChordBox voicing={q.voicing} inst={inst} />}
         </div>
       )}
 
@@ -246,7 +263,7 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
         <Fretboard inst={inst} settings={settings} window={null} byRegister marks={marks} onCellClick={answered ? undefined : (loc) => answer(null, loc)} disabled={answered} />
       )}
 
-      {(q.type === 'degree>chord' || q.type === 'tab>chord') && (
+      {(q.type === 'degree>chord' || isReading(q.type)) && (
         <div className="actions answer-row">
           {q.options.map((c) => {
             const s = chordSymbol(c);
@@ -273,14 +290,14 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
         </div>
       )}
 
-      {!answered && (
+      {!answered && !isReading(q.type) && (
         <div className="actions field-tools extra">
           <button type="button" className="btn-ghost small" aria-expanded={hint} onClick={() => setHint((h) => !h)}>
             {hint ? 'Esconder o campo' : `Ver o campo de ${key} (dica)`}
           </button>
         </div>
       )}
-      {!answered && hint && (
+      {!answered && hint && !isReading(q.type) && (
         <>
           <FieldRow q={q} naming={naming} show={false} />
           <p className="muted small field-hint">Com a dica aberta, a resposta não conta para passar de tom.</p>
@@ -296,12 +313,12 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
               {degreeName(step.key.mode, q.target.degree) !== fnLabel && ` (função de ${fnLabel})`}
             </>
           }
-          actions={<button type="button" className="btn-ghost result-listen" aria-label="Ouvir o acorde" title="Ouvir o acorde" onClick={play}>🔊</button>}
+          actions={!isReading(q.type) && <button type="button" className="btn-ghost result-listen" aria-label="Ouvir o acorde" title="Ouvir o acorde" onClick={play}>🔊</button>}
           onNext={goNext}
-          nextLabel={onNext ? 'Próxima revisão' : last ? 'Concluir' : 'Próxima'}
+          nextLabel={!onNext && last ? 'Concluir' : 'Próxima'}
         >
           <p className="small field-tones">
-            {q.type === 'tab>chord'
+            {isReading(q.type)
               ? voicingRoles(q.voicing, target, inst)
                   .sort((a, b) => b.loc.string - a.loc.string)
                   .map(({ loc, role, pitch }) => `${loc.string}ª: ${pitch ? noteLabel(pitch, naming) : '?'} (${role === '1' ? 'F' : role})`)
@@ -312,7 +329,7 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
           <button type="button" className="btn-ghost small help-toggle" aria-expanded={help} onClick={() => setHelp((h) => !h)}>
             {help ? 'Fechar explicação' : 'ⓘ O que significa?'}
           </button>
-          {help && <FieldHelp q={q} strings={q.type === 'tab>chord'} neck={q.type === 'find-root'} />}
+          {help && <FieldHelp q={q} strings={isReading(q.type)} neck={q.type === 'find-root'} />}
         </Result>
       )}
 

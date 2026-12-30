@@ -19,6 +19,13 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.29.0 — 30/12/2026
+
+- **Campo harmônico também no pentagrama:** a pergunta "que acorde é este?" agora vem ora em tablatura, ora em partitura, com a armadura do tom.
+- **Dica 💡 com o desenho do acorde:** mostra casas, cordas soltas e a pestana. No pentagrama, o desenho aparece também na correção.
+- Conserto: nas revisões de leitura e de obras, a sessão parava numa tela vazia só com "Começar". Agora a próxima começa sozinha.
+- Conserto: em celular estreito, "subdominante" passava da caixinha e "✖ Errado" quebrava em duas linhas.
+
 ## 1.28.0 — 29/12/2026
 
 - **PDFs do Violão para Todos no Repertório:** 65 PDFs gratuitos do prof. Carlinhos Moreira, separados em nível 1 e 2, em Músicas do app. Toque para abrir, ou "Guardar todos em Novo" para ter sem internet. O app busca cada um direto do site do professor.

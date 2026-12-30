@@ -161,7 +161,9 @@ export function stepScore(attempts: readonly FieldAttempt[], step: FieldStep): {
 
 // ---------------------------------------------------------------- perguntas
 
-export type FieldQuestionType = 'degree>chord' | 'chord>degree' | 'tab>chord' | 'find-root';
+export type FieldQuestionType = 'degree>chord' | 'chord>degree' | 'tab>chord' | 'staff>chord' | 'find-root';
+/** Perguntas que mostram o acorde montado (na tablatura ou no pentagrama) e pedem a cifra. */
+export const isReading = (t: FieldQuestionType): boolean => t === 'tab>chord' || t === 'staff>chord';
 
 export interface FieldQuestion {
   readonly type: FieldQuestionType;
@@ -169,9 +171,9 @@ export interface FieldQuestion {
   readonly field: readonly FieldChord[];
   /** O acorde perguntado. */
   readonly target: FieldChord;
-  /** Opções de cifra (degree>chord e tab>chord). */
+  /** Opções de cifra (degree>chord e leitura do acorde). */
   readonly options: readonly Chord[];
-  /** Digitação mostrada em tablatura (tab>chord). */
+  /** Digitação mostrada em tablatura ou no pentagrama. */
   readonly voicing: readonly FretLocation[];
 }
 
@@ -221,7 +223,7 @@ function chordOptions(target: FieldChord, field: readonly FieldChord[], rng: Rng
   return out;
 }
 
-const TYPES: readonly FieldQuestionType[] = ['degree>chord', 'chord>degree', 'tab>chord', 'find-root'];
+const TYPES: readonly FieldQuestionType[] = ['degree>chord', 'chord>degree', 'tab>chord', 'staff>chord', 'find-root'];
 
 /**
  * Pergunta de um passo. `avoid` evita repetir o mesmo acorde logo em seguida.
@@ -244,8 +246,8 @@ export function makeFieldQuestion(step: FieldStep, inst: Instrument, rng: Rng, o
     step,
     field,
     target,
-    options: type === 'degree>chord' || type === 'tab>chord' ? chordOptions(target, field, rng) : [],
-    voicing: type === 'tab>chord' ? fieldVoicing(target.chord, inst, rng) : [],
+    options: type === 'degree>chord' || isReading(type) ? chordOptions(target, field, rng) : [],
+    voicing: isReading(type) ? fieldVoicing(target.chord, inst, rng) : [],
   };
 }
 
@@ -253,6 +255,37 @@ export function makeFieldQuestion(step: FieldStep, inst: Instrument, rng: Rng, o
 export function pickFieldStep(level: number, rng: Rng): FieldStep {
   if (level > 0 && rng.next() < 1 / 3) return FIELD_PATH[rng.int(0, level - 1)]!;
   return FIELD_PATH[level]!;
+}
+
+// ---------------------------------------------------------------- acorde no pentagrama e no desenho
+
+const LETTER_FIFTHS = { F: -1, C: 0, G: 1, D: 2, A: 3, E: 4, B: 5 } as const;
+/** Armadura do tom (sustenidos > 0, bemóis < 0). */
+export function keyFifths(key: FieldKey): number {
+  return LETTER_FIFTHS[key.tonic.letter] + 7 * key.tonic.alter - (key.mode === 'minor' ? 3 : 0);
+}
+
+/** As notas da digitação como se ESCREVEM para violão (uma oitava acima do som), da grave à aguda. */
+export function writtenVoicing(voicing: readonly FretLocation[], chord: Chord, inst: Instrument): SpelledPitch[] {
+  const out = new Map<number, SpelledPitch>();
+  for (const { loc, pitch } of voicingRoles(voicing, chord, inst)) {
+    if (!pitch) continue;
+    const midi = soundingAt(loc, inst) + 12;
+    const octave = pitch.octave + Math.round((midi - spelledToMidi(pitch)) / 12);
+    out.set(midi, { ...pitch, octave }); // a mesma altura em duas cordas é uma nota só
+  }
+  return [...out].sort((a, b) => a[0] - b[0]).map(([, p]) => p);
+}
+
+/**
+ * Pestana da digitação: a casa mais baixa apertada em duas ou mais cordas, sem nenhuma corda
+ * solta no acorde (com solta, os dedos ficam separados). `from` é a corda mais grave.
+ */
+export function barreOf(voicing: readonly FretLocation[]): { fret: number; from: number; to: number } | null {
+  if (!voicing.length || voicing.some((l) => l.fret === 0)) return null;
+  const fret = Math.min(...voicing.map((l) => l.fret));
+  const at = voicing.filter((l) => l.fret === fret).map((l) => l.string);
+  return at.length < 2 ? null : { fret, from: Math.max(...at), to: Math.min(...at) };
 }
 
 // ---------------------------------------------------------------- correção

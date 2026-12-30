@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../exercise/rng';
-import { STANDARD_GUITAR } from '../instrument/instrument';
+import { soundingAt, STANDARD_GUITAR } from '../instrument/instrument';
+import { displayedAccidental } from '../theory/accidentals';
 import { chordSymbol } from '../theory/chords';
-import { FIELD_PATH, fieldChords, fieldKc, fieldLevel, isRootAt, degreeName, keyName, makeFieldQuestion, parseFieldKc, rootLocations, voicingRoles, type FieldQuestionType } from './field';
+import { spelledToMidi } from '../theory/pitch';
+import { barreOf, isReading, keyFifths, writtenVoicing, FIELD_PATH, fieldChords, fieldKc, fieldLevel, isRootAt, degreeName, keyName, makeFieldQuestion, parseFieldKc, rootLocations, voicingRoles, type FieldQuestionType } from './field';
 
 const step = (id: string) => parseFieldKc(id)!;
 
@@ -41,22 +43,43 @@ describe('campo harmônico', () => {
 
   it('perguntas de todos os tipos em todos os passos', () => {
     const rng = createRng(7);
-    const types: FieldQuestionType[] = ['degree>chord', 'chord>degree', 'tab>chord', 'find-root'];
+    const types: FieldQuestionType[] = ['degree>chord', 'chord>degree', 'tab>chord', 'staff>chord', 'find-root'];
     for (const s of FIELD_PATH) {
       for (const type of types) {
         const q = makeFieldQuestion(s, STANDARD_GUITAR, rng, { type });
-        if (type === 'degree>chord' || type === 'tab>chord') {
+        if (type === 'degree>chord' || isReading(type)) {
           expect(q.options.length).toBe(4);
           expect(q.options.filter((o) => chordSymbol(o) === chordSymbol(q.target.chord)).length).toBe(1);
           expect(new Set(q.options.map((o) => chordSymbol(o))).size).toBe(4);
         }
-        if (type === 'tab>chord') {
+        if (isReading(type)) {
           expect(q.voicing.length).toBeGreaterThanOrEqual(3);
           // toda nota da tablatura pertence ao acorde
           expect(voicingRoles(q.voicing, q.target.chord, STANDARD_GUITAR).every((r) => r.role !== '×')).toBe(true);
         }
       }
     }
+  });
+
+  it('acorde no pentagrama: as mesmas notas da digitação, escritas uma oitava acima e sem acidente fora da armadura', () => {
+    const rng = createRng(3);
+    for (const s of FIELD_PATH) {
+      for (let i = 0; i < 5; i++) {
+        const q = makeFieldQuestion(s, STANDARD_GUITAR, rng, { type: 'staff>chord' });
+        const w = writtenVoicing(q.voicing, q.target.chord, STANDARD_GUITAR);
+        const heard = [...new Set(q.voicing.map((l) => soundingAt(l, STANDARD_GUITAR) + 12))].sort((a, b) => a - b);
+        expect(w.map(spelledToMidi)).toEqual(heard);
+        for (const p of w) expect(displayedAccidental(p.letter, p.alter, keyFifths(s.key))).toBeNull();
+      }
+    }
+  });
+
+  it('pestana: B♭ na forma de Mi tem, acorde com corda solta não', () => {
+    const v = (frets: (number | null)[]) => frets.flatMap((fret, i) => (fret === null ? [] : [{ string: 6 - i, fret }]));
+    expect(barreOf(v([6, 8, 8, 7, 6, 6]))).toEqual({ fret: 6, from: 6, to: 1 });
+    expect(barreOf(v([null, 3, 5, 5, 4, 3]))).toEqual({ fret: 3, from: 5, to: 1 });
+    expect(barreOf(v([null, 0, 2, 2, 2, 0]))).toBeNull();
+    expect(barreOf(v([null, null, 3, 5, 6, 5]))).toBeNull();
   });
 
   it('achar a fundamental no braço', () => {

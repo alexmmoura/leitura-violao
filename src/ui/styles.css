@@ -1067,3 +1067,24 @@ button:is(.is-right, .is-wrong):disabled { opacity: 1; }
 .teacher-pdfs > summary { cursor: pointer; padding: 10px 0; }
 .teacher-pdfs .shelf-actions { margin-bottom: 10px; }
 .shelf-title { font-size: 1.05rem; margin: 8px 0 0; }
+
+/* leitura do acorde (tablatura ou pentagrama): som e dica ao lado, desenho com pestana */
+.field-tab { flex-wrap: wrap; }
+.field-tab > .staff { flex: 1 1 200px; min-width: 0; max-width: 440px; }
+.field-side { display: flex; flex-direction: column; gap: 8px; }
+.field-side button { width: 44px; height: 44px; min-height: 0; padding: 0; font-size: 1.15rem; }
+.field-side button[aria-pressed='true'] { border-color: var(--accent); background: var(--surface-2); }
+.chord-box { width: 150px; height: auto; flex: none; }
+.chord-box-line { stroke: var(--muted, #888); stroke-width: 1; }
+.chord-box-nut { stroke: currentColor; stroke-width: 4; }
+.chord-box-dot { fill: currentColor; }
+.chord-box-mark { font: 600 13px system-ui, sans-serif; fill: var(--muted, #888); }
+.chord-box-fret { font: 700 13px system-ui, sans-serif; fill: currentColor; }
+/* celular estreito: "subdominante" cabe na casa e "✖ Errado" não quebra */
+@media (max-width: 480px) and (orientation: portrait) {
+  .field-stage .answer-row:not(.field-degrees) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .field-stage .answer-row:not(.field-degrees) button { min-width: 0; padding-left: 2px; padding-right: 2px; font-size: 0.95rem; }
+  .field-cell { padding: 4px 0; }
+  .field-name { font-size: min(0.7rem, 2.75vw); letter-spacing: -0.01em; }
+}
+.feedback-result { white-space: nowrap; }
