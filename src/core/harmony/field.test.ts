@@ -3,8 +3,9 @@ import { createRng } from '../exercise/rng';
 import { soundingAt, STANDARD_GUITAR } from '../instrument/instrument';
 import { displayedAccidental } from '../theory/accidentals';
 import { chordSymbol } from '../theory/chords';
+import { evaluateVoicing } from './voicing';
 import { spelledToMidi } from '../theory/pitch';
-import { barreOf, isReading, keyFifths, writtenVoicing, FIELD_PATH, fieldChords, fieldKc, fieldLevel, isRootAt, degreeName, keyName, makeFieldQuestion, parseFieldKc, rootLocations, voicingRoles, type FieldQuestionType } from './field';
+import { barreOf, chordShapes, fieldVoicing, voicingId, isReading, keyFifths, writtenVoicing, FIELD_PATH, fieldChords, fieldKc, fieldLevel, isRootAt, degreeName, keyName, makeFieldQuestion, parseFieldKc, rootLocations, voicingRoles, type FieldQuestionType } from './field';
 
 const step = (id: string) => parseFieldKc(id)!;
 
@@ -72,6 +73,23 @@ describe('campo harmônico', () => {
         for (const p of w) expect(displayedAccidental(p.letter, p.alter, keyFifths(s.key))).toBeNull();
       }
     }
+  });
+
+  it('outras formas: só notas do acorde, sem repetir, com a perguntada entre elas', () => {
+    const rng = createRng(5);
+    for (const s of FIELD_PATH) {
+      for (const { chord } of fieldChords(s.key, s.family)) {
+        const asked = fieldVoicing(chord, STANDARD_GUITAR, rng);
+        const shapes = chordShapes(chord, STANDARD_GUITAR, asked);
+        expect(shapes.map(voicingId)).toContain(voicingId(asked));
+        expect(shapes.length, chordSymbol(chord)).toBeGreaterThanOrEqual(2);
+        expect(new Set(shapes.map(voicingId)).size).toBe(shapes.length);
+        for (const v of shapes) expect(evaluateVoicing(v, { chord, omit5: chord.quality === 'dom7' }, STANDARD_GUITAR).correct, `${chordSymbol(chord)} ${voicingId(v)}`).toBe(true);
+      }
+    }
+    const e = fieldChords(step('campo:B:3').key, 3)[3]!.chord;
+    const c = [7, 6, 4, 5, 4].map((fret, i) => ({ string: 5 - i, fret }));
+    expect(chordShapes(e, STANDARD_GUITAR, c).length).toBe(5); // as cinco formas de E
   });
 
   it('pestana: B♭ na forma de Mi tem, acorde com corda solta não', () => {

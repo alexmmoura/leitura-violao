@@ -22,6 +22,8 @@ import {
   stepLabel,
   stepScore,
   voicingRoles,
+  chordShapes,
+  voicingId,
   writtenVoicing,
   FIELD_PASS,
   type FieldAttempt,
@@ -133,6 +135,8 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
   const [clicked, setClicked] = useState<FretLocation | null>(null);
   const [hint, setHint] = useState(false);
   const [help, setHelp] = useState(false);
+  /** Outra forma do mesmo acorde, escolhida nas setas depois de responder. */
+  const [shape, setShape] = useState<number | null>(null);
   const [manual, setManual] = useState<number | null>(null);
 
   useEffect(() => {
@@ -151,6 +155,7 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
     setClicked(null);
     setHint(false);
     setHelp(false);
+    setShape(null);
   };
 
   useEffect(() => {
@@ -158,13 +163,22 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempts]);
 
-  const voicing = useMemo(() => (q ? (q.voicing.length ? q.voicing : fieldVoicing(q.target.chord, inst, createRng(1))) : []), [q, inst]);
+  const asked = useMemo(() => (q ? (q.voicing.length ? q.voicing : fieldVoicing(q.target.chord, inst, createRng(1))) : []), [q, inst]);
+  const shapes = useMemo(() => (q && isReading(q.type) ? chordShapes(q.target.chord, inst, asked) : [asked]), [q, inst, asked]);
+  const shapeAt = shape ?? shapes.findIndex((v) => voicingId(v) === voicingId(asked));
+  // pauta, tablatura, desenho, som e notas mostram sempre a mesma forma
+  const voicing = shapes[shapeAt] ?? asked;
   const written = useMemo<StaffNote[]>(() => {
     if (q?.type !== 'staff>chord') return [];
     const fifths = keyFifths(q.step.key);
-    return writtenVoicing(q.voicing, q.target.chord, inst).map((pitch) => ({ pitch, accidental: displayedAccidental(pitch.letter, pitch.alter, fifths) }));
-  }, [q, inst]);
-  const play = () => void playEvents(harmonic(voicing.map((l) => soundingAt(l, inst)).sort((a, b) => a - b)), settings.aRef);
+    return writtenVoicing(voicing, q.target.chord, inst).map((pitch) => ({ pitch, accidental: displayedAccidental(pitch.letter, pitch.alter, fifths) }));
+  }, [q, inst, voicing]);
+  const play = (v: readonly FretLocation[] = voicing) => void playEvents(harmonic(v.map((l) => soundingAt(l, inst)).sort((a, b) => a - b)), settings.aRef);
+  const turnShape = (by: number) => {
+    const i = (shapeAt + by + shapes.length) % shapes.length;
+    setShape(i);
+    play(shapes[i]);
+  };
 
   const goNextRef = useRef<() => void>(() => undefined);
   const advance = choice !== null || clicked !== null ? () => goNextRef.current() : null;
@@ -248,14 +262,25 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
 
       {isReading(q.type) && (
         <div className="field-tab">
-          {q.type === 'tab>chord' ? <MiniTab voicing={q.voicing} inst={inst} /> : <Staff fifths={keyFifths(step.key)} notes={written} chord tall label="Acorde no pentagrama" />}
+          {q.type === 'tab>chord' ? <MiniTab voicing={voicing} inst={inst} /> : <Staff fifths={keyFifths(step.key)} notes={written} chord tall label="Acorde no pentagrama" />}
           <div className="field-side">
-            <button type="button" className="btn-ghost" aria-label="Ouvir o acorde" title="Ouvir o acorde" onClick={play}>🔊</button>
+            <button type="button" className="btn-ghost" aria-label="Ouvir o acorde" title="Ouvir o acorde" onClick={() => play()}>🔊</button>
             {!answered && (
               <button type="button" className="btn-ghost" aria-label="Dica: desenho do acorde" title="Dica: desenho do acorde (a resposta não conta para passar de tom)" aria-pressed={hint} onClick={() => setHint((h) => !h)}>💡</button>
             )}
           </div>
-          {(hint || (answered && q.type === 'staff>chord')) && <ChordBox voicing={q.voicing} inst={inst} />}
+          {(hint || answered) && (
+            <div className="chord-shapes">
+              <ChordBox voicing={voicing} inst={inst} />
+              {answered && shapes.length > 1 && (
+                <div className="chord-turn" role="group" aria-label="Outras formas do acorde">
+                  <button type="button" className="btn-ghost" aria-label="Forma anterior" title="Forma anterior" onClick={() => turnShape(-1)}>‹</button>
+                  <span aria-live="polite" aria-label={`Forma ${shapeAt + 1} de ${shapes.length}`}>{shapeAt + 1}/{shapes.length}</span>
+                  <button type="button" className="btn-ghost" aria-label="Próxima forma" title="Próxima forma" onClick={() => turnShape(1)}>›</button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -313,13 +338,13 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
               {degreeName(step.key.mode, q.target.degree) !== fnLabel && ` (função de ${fnLabel})`}
             </>
           }
-          actions={!isReading(q.type) && <button type="button" className="btn-ghost result-listen" aria-label="Ouvir o acorde" title="Ouvir o acorde" onClick={play}>🔊</button>}
+          actions={!isReading(q.type) && <button type="button" className="btn-ghost result-listen" aria-label="Ouvir o acorde" title="Ouvir o acorde" onClick={() => play()}>🔊</button>}
           onNext={goNext}
           nextLabel={!onNext && last ? 'Concluir' : 'Próxima'}
         >
           <p className="small field-tones">
             {isReading(q.type)
-              ? voicingRoles(q.voicing, target, inst)
+              ? voicingRoles(voicing, target, inst)
                   .sort((a, b) => b.loc.string - a.loc.string)
                   .map(({ loc, role, pitch }) => `${loc.string}ª: ${pitch ? noteLabel(pitch, naming) : '?'} (${role === '1' ? 'F' : role})`)
                   .join(' · ')
@@ -349,6 +374,7 @@ export default function HarmonicField({ settings, inst, units, onDone, force, on
               setClicked(null);
               setHint(false);
               setHelp(false);
+              setShape(null);
             }}
           >
             <option value="auto">Automático (agora: {stepLabel(FIELD_PATH[auto]!, naming)})</option>

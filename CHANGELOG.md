@@ -19,6 +19,10 @@ também é marcada no Git (etiqueta `v1.0.0` etc.), o que permite voltar exatame
 
 (nada por enquanto)
 
+## 1.30.0 — 30/12/2026
+
+- **Outras formas do acorde:** depois de responder "que acorde é este?", as setas ‹ › ao lado do desenho passam pelas formas usuais do mesmo acorde. A pauta (ou a tablatura), o som e as notas acompanham a forma escolhida.
+
 ## 1.29.0 — 30/12/2026
 
 - **Campo harmônico também no pentagrama:** a pergunta "que acorde é este?" agora vem ora em tablatura, ora em partitura, com a armadura do tom.

@@ -196,6 +196,36 @@ export function fieldVoicing(chord: Chord, inst: Instrument, rng: Rng): FretLoca
   return rng.pick(all.slice(0, 4));
 }
 
+/** Formas móveis usuais das outras qualidades (corda 6 → 1), com a corda da fundamental. */
+const SHAPES: Partial<Record<ChordQuality, readonly (readonly [number, readonly (number | null)[]])[]>> = {
+  dim: [[5, [null, 0, 1, 2, 1, null]], [4, [null, null, 0, 1, 3, 1]], [6, [0, 1, 2, 0, null, null]]],
+  maj7: [[5, [null, 0, 2, 1, 2, 0]], [6, [0, null, 1, 1, 0, null]], [4, [null, null, 0, 2, 2, 2]], [5, [null, 3, 2, 0, 0, 0]]],
+  dom7: [[5, [null, 0, 2, 0, 2, 0]], [6, [0, 2, 0, 1, 0, 0]], [4, [null, null, 0, 2, 1, 2]], [5, [null, 3, 2, 3, 1, null]]],
+  min7: [[5, [null, 0, 2, 0, 1, 0]], [6, [0, 2, 0, 0, 0, 0]], [4, [null, null, 0, 2, 1, 1]]],
+  m7b5: [[5, [null, 0, 1, 0, 1, null]], [6, [1, null, 1, 1, 0, null]], [4, [null, null, 0, 1, 1, 1]]],
+};
+const lowest = (v: readonly FretLocation[]) => Math.min(...v.map((l) => l.fret));
+const highest = (v: readonly FretLocation[]) => Math.max(...v.map((l) => l.fret));
+export const voicingId = (v: readonly FretLocation[]) => [...v].sort((a, b) => b.string - a.string).map((l) => `${l.string}:${l.fret}`).join(' ');
+
+const within = (a: readonly FretLocation[], b: readonly FretLocation[]) => a.every((l) => b.some((m) => m.string === l.string && m.fret === l.fret));
+
+/** As formas usuais de montar o acorde até a casa 12, da pestana para o corpo, incluindo a que foi perguntada. */
+export function chordShapes(chord: Chord, inst: Instrument, asked: readonly FretLocation[]): (readonly FretLocation[])[] {
+  const root = pitchClass(spelledToMidi(chord.root));
+  const moved = (SHAPES[chord.quality] ?? []).map(([rootString, frets]) => {
+    const at = pitchClass(soundingAt({ string: rootString, fret: frets[6 - rootString]! }, inst));
+    const shift = (root - at + 12) % 12;
+    return frets.flatMap((f, i) => (f === null ? [] : [{ string: 6 - i, fret: f + shift }]));
+  });
+  const out = new Map<string, readonly FretLocation[]>([[voicingId(asked), asked]]);
+  for (const v of [...cagedShapes(chord, inst).map((c) => c.locs), ...moved]) {
+    // a perguntada pode ser um pedaço de uma forma maior: seria a mesma, não outra
+    if (highest(v) <= Math.min(12, inst.frets) && !within(asked, v) && !within(v, asked)) out.set(voicingId(v), v);
+  }
+  return [...out.values()].sort((a, b) => lowest(a) - lowest(b) || highest(a) - highest(b));
+}
+
 /** Quatro cifras: a certa e três que confundem (outros graus do tom ou a mesma fundamental com outra qualidade). */
 function chordOptions(target: FieldChord, field: readonly FieldChord[], rng: Rng): Chord[] {
   const out: Chord[] = [target.chord];

@@ -1075,6 +1075,10 @@ button:is(.is-right, .is-wrong):disabled { opacity: 1; }
 .field-side button { width: 44px; height: 44px; min-height: 0; padding: 0; font-size: 1.15rem; }
 .field-side button[aria-pressed='true'] { border-color: var(--accent); background: var(--surface-2); }
 .chord-box { width: 150px; height: auto; flex: none; }
+.chord-shapes { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* as cordas começam depois do número da casa: o contador fica no meio delas */
+.chord-turn { display: flex; align-items: center; gap: 6px; padding-left: 18px; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.chord-turn button { width: 44px; height: 44px; min-height: 0; padding: 0; font-size: 1.4rem; line-height: 1; }
 .chord-box-line { stroke: var(--muted, #888); stroke-width: 1; }
 .chord-box-nut { stroke: currentColor; stroke-width: 4; }
 .chord-box-dot { fill: currentColor; }
